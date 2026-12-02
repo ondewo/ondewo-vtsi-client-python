@@ -2,6 +2,21 @@
 
 *****************
 
+## Release ONDEWO VTSI Python Client 9.7.0
+
+### New Features
+
+* [[OND233-463]](https://ondewo.atlassian.net/browse/OND233-463) `Campaign.outcome_configurations`: a campaign
+  stores the conversation outcomes a client calculates for its calls (`CampaignOutcomeConfiguration` with a
+  `display_name`, a `CampaignOutcomeAggregation` and one `rule`: `specific_intents`, `regex_user_input`,
+  `regex_bot_answer`, `matched_parameter_value` or `llm_analysis`). The server stores the list and never evaluates
+  it. Updatable with the `update_mask` path `outcome_configurations`; `ListCampaigns` returns it only when its
+  `field_mask` names it.
+* Tracking API Version [9.7.0](https://github.com/ondewo/ondewo-vtsi-api/releases/tag/9.7.0)
+  ( [Documentation](https://ondewo.github.io/ondewo-vtsi-api/) )
+
+*****************
+
 ## Release ONDEWO VTSI Python Client 9.6.1
 
 ### Bug Fixes
