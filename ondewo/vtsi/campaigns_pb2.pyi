@@ -403,6 +403,38 @@ STREAM_END_REASON_SERVER_SHUTDOWN: StreamEndReason.ValueType  # 6
 """The server replica serving the stream is shutting down. Reconnect (another replica serves it)."""
 Global___StreamEndReason: _TypeAlias = StreamEndReason  # noqa: Y015
 
+class _CampaignOutcomeAggregation:
+    ValueType = _typing.NewType("ValueType", _builtins.int)
+    V: _TypeAlias = ValueType  # noqa: Y015
+
+class _CampaignOutcomeAggregationEnumTypeWrapper(_enum_type_wrapper._EnumTypeWrapper[_CampaignOutcomeAggregation.ValueType], _builtins.type):
+    DESCRIPTOR: _descriptor.EnumDescriptor
+    CAMPAIGN_OUTCOME_AGGREGATION_UNSPECIFIED: _CampaignOutcomeAggregation.ValueType  # 0
+    """Not set. Refused in a stored configuration with <code>INVALID_ARGUMENT</code>."""
+    CAMPAIGN_OUTCOME_AGGREGATION_AVERAGE: _CampaignOutcomeAggregation.ValueType  # 1
+    """The mean of the calls&apos; values."""
+    CAMPAIGN_OUTCOME_AGGREGATION_MEDIAN: _CampaignOutcomeAggregation.ValueType  # 2
+    """The median of the calls&apos; values."""
+    CAMPAIGN_OUTCOME_AGGREGATION_SUM: _CampaignOutcomeAggregation.ValueType  # 3
+    """The sum of the calls&apos; values; for a 0/1 outcome, the number of calls that reached it."""
+    CAMPAIGN_OUTCOME_AGGREGATION_COUNT: _CampaignOutcomeAggregation.ValueType  # 4
+    """The number of calls with a value: a number other than 0, or a non-empty text (an LLM analysis)."""
+
+class CampaignOutcomeAggregation(_CampaignOutcomeAggregation, metaclass=_CampaignOutcomeAggregationEnumTypeWrapper):
+    """How the values of one conversation outcome (<code>CampaignOutcomeConfiguration</code>) are summed up over the calls of a campaign. The server stores it and never applies it: a client that calculates the values aggregates them."""
+
+CAMPAIGN_OUTCOME_AGGREGATION_UNSPECIFIED: CampaignOutcomeAggregation.ValueType  # 0
+"""Not set. Refused in a stored configuration with <code>INVALID_ARGUMENT</code>."""
+CAMPAIGN_OUTCOME_AGGREGATION_AVERAGE: CampaignOutcomeAggregation.ValueType  # 1
+"""The mean of the calls&apos; values."""
+CAMPAIGN_OUTCOME_AGGREGATION_MEDIAN: CampaignOutcomeAggregation.ValueType  # 2
+"""The median of the calls&apos; values."""
+CAMPAIGN_OUTCOME_AGGREGATION_SUM: CampaignOutcomeAggregation.ValueType  # 3
+"""The sum of the calls&apos; values; for a 0/1 outcome, the number of calls that reached it."""
+CAMPAIGN_OUTCOME_AGGREGATION_COUNT: CampaignOutcomeAggregation.ValueType  # 4
+"""The number of calls with a value: a number other than 0, or a non-empty text (an LLM analysis)."""
+Global___CampaignOutcomeAggregation: _TypeAlias = CampaignOutcomeAggregation  # noqa: Y015
+
 @_typing.final
 class Campaign(_message.Message):
     """////////////////////////////////////////////////////////////////////////////
@@ -439,6 +471,7 @@ class Campaign(_message.Message):
     CAMPAIGN_CALLERS_TRUNCATED_FIELD_NUMBER: _builtins.int
     CALLING_WINDOW_FIELD_NUMBER: _builtins.int
     OUTSIDE_CALLING_WINDOW_FIELD_NUMBER: _builtins.int
+    OUTCOME_CONFIGURATIONS_FIELD_NUMBER: _builtins.int
     name: _builtins.str
     """Output only. Resource name of the campaign.
     The format is: <pre><code>projects/&lt;project_uuid&gt;/campaigns/&lt;campaign_uuid&gt;</code></pre>
@@ -708,6 +741,23 @@ class Campaign(_message.Message):
         of the <code>Add*ToCampaign</code> responses included.
         """
 
+    @_builtins.property
+    def outcome_configurations(self) -> _containers.RepeatedCompositeFieldContainer[Global___CampaignOutcomeConfiguration]:
+        """Optional. The conversation outcomes a client calculates for every call of the campaign, e.g. whether the
+        callee was interested, see
+        <a href="index.html#ondewo.vtsi.CampaignOutcomeConfiguration">CampaignOutcomeConfiguration</a>. The server
+        stores and returns the list and never evaluates it: no outcome changes how a call is placed. Empty (the
+        default) means none. At most 50 outcomes, each <code>display_name</code> unique in the campaign; an invalid
+        list is rejected with <code>INVALID_ARGUMENT</code> naming the problem, e.g.
+        <code>outcome_configurations[2].display_name</code>. Settable on <code>CreateCampaign</code>,
+        <code>CampaignAssignment.new_campaign</code> and copied by <code>CloneCampaign</code>; updatable with the
+        <code>update_mask</code> path <code>outcome_configurations</code>, which replaces the whole list (an empty
+        list removes every outcome); a path below it is rejected. Returned by every RPC that returns a
+        <code>Campaign</code>, except: <code>ListCampaigns</code> returns it ONLY when its <code>field_mask</code>
+        names it, and it is left empty in <code>StreamCampaignStatusResponse.campaigns</code> and in the
+        <code>campaign</code> of the <code>Add*ToCampaign</code> responses (read it with <code>GetCampaign</code>).
+        """
+
     def __init__(
         self,
         *,
@@ -734,10 +784,11 @@ class Campaign(_message.Message):
         campaign_callers_truncated: _builtins.bool = ...,
         calling_window: Global___CampaignCallingWindow | None = ...,
         outside_calling_window: _builtins.bool = ...,
+        outcome_configurations: _abc.Iterable[Global___CampaignOutcomeConfiguration] | None = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _typing.Literal["calling_window", b"calling_window", "campaign_common_services_config", b"campaign_common_services_config", "campaign_sip_caller_config", b"campaign_sip_caller_config", "completed_at", b"completed_at", "created_at", b"created_at", "modified_at", b"modified_at", "retry_delay", b"retry_delay", "started_at", b"started_at", "statistics", b"statistics", "stopped_at", b"stopped_at"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["calling_window", b"calling_window", "campaign_callers", b"campaign_callers", "campaign_callers_truncated", b"campaign_callers_truncated", "campaign_common_services_config", b"campaign_common_services_config", "campaign_id", b"campaign_id", "campaign_sip_caller_config", b"campaign_sip_caller_config", "completed_at", b"completed_at", "created_at", b"created_at", "created_by", b"created_by", "display_name", b"display_name", "max_attempts", b"max_attempts", "max_parallel_calls", b"max_parallel_calls", "modified_at", b"modified_at", "modified_by", b"modified_by", "name", b"name", "outside_calling_window", b"outside_calling_window", "retry_delay", b"retry_delay", "started_at", b"started_at", "state", b"state", "state_reason", b"state_reason", "statistics", b"statistics", "stopped_at", b"stopped_at", "vtsi_project_name", b"vtsi_project_name"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["calling_window", b"calling_window", "campaign_callers", b"campaign_callers", "campaign_callers_truncated", b"campaign_callers_truncated", "campaign_common_services_config", b"campaign_common_services_config", "campaign_id", b"campaign_id", "campaign_sip_caller_config", b"campaign_sip_caller_config", "completed_at", b"completed_at", "created_at", b"created_at", "created_by", b"created_by", "display_name", b"display_name", "max_attempts", b"max_attempts", "max_parallel_calls", b"max_parallel_calls", "modified_at", b"modified_at", "modified_by", b"modified_by", "name", b"name", "outcome_configurations", b"outcome_configurations", "outside_calling_window", b"outside_calling_window", "retry_delay", b"retry_delay", "started_at", b"started_at", "state", b"state", "state_reason", b"state_reason", "statistics", b"statistics", "stopped_at", b"stopped_at", "vtsi_project_name", b"vtsi_project_name"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
@@ -821,6 +872,203 @@ class CallingWindowSlot(_message.Message):
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
 Global___CallingWindowSlot: _TypeAlias = CallingWindowSlot  # noqa: Y015
+
+@_typing.final
+class CampaignOutcomeConfiguration(_message.Message):
+    """One conversation outcome of a campaign (<code>Campaign.outcome_configurations</code>): a named value a client calculates for each call from the call&apos;s NLU conversation, and how the values of the calls are summed up. The rule is the member set in <code>rule</code>; exactly one must be set.
+
+    Example: an outcome "Interested", counted over the calls, that is 1 for a call whose conversation matched the intent <code>projects/&lt;agent_uuid&gt;/agent/intents/&lt;intent_uuid&gt;</code> and 0 otherwise: <code>{display_name: "Interested", aggregation: CAMPAIGN_OUTCOME_AGGREGATION_SUM, specific_intents: {intents: [{name: "projects/.../intents/...", display_name: "i_interested_yes"}]}}</code>.
+
+    Validation (<code>INVALID_ARGUMENT</code> naming the field, on <code>CreateCampaign</code>, <code>UpdateCampaign</code> and <code>CampaignAssignment.new_campaign</code>): <code>display_name</code> 1 to 128 characters after trimming, unique in the campaign; <code>aggregation</code> set; exactly one <code>rule</code>; 1 to 50 intents, each with <code>name</code> and <code>display_name</code>; a non-empty regex <code>pattern</code> of at most 2000 characters (ECMAScript syntax, a <code>/pattern/flags</code> literal included; the server does not compile it); <code>context_name</code>, <code>parameter_name</code> and <code>parameter_value</code> non-empty, at most 256 characters each; <code>ccai_service_name</code> non-empty and <code>llm_prompt</code> 1 to 16000 characters. The whole list is at most 256 KiB.
+    """
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    DISPLAY_NAME_FIELD_NUMBER: _builtins.int
+    AGGREGATION_FIELD_NUMBER: _builtins.int
+    SPECIFIC_INTENTS_FIELD_NUMBER: _builtins.int
+    REGEX_USER_INPUT_FIELD_NUMBER: _builtins.int
+    REGEX_BOT_ANSWER_FIELD_NUMBER: _builtins.int
+    MATCHED_PARAMETER_VALUE_FIELD_NUMBER: _builtins.int
+    LLM_ANALYSIS_FIELD_NUMBER: _builtins.int
+    display_name: _builtins.str
+    """Required. The name the outcome is shown under, 1 to 128 characters, unique in the campaign."""
+    aggregation: Global___CampaignOutcomeAggregation.ValueType
+    """Required. How the values of the calls are summed up."""
+    @_builtins.property
+    def specific_intents(self) -> Global___CampaignOutcomeIntents:
+        """1 when the conversation matched every one of these intents, 0 otherwise."""
+
+    @_builtins.property
+    def regex_user_input(self) -> Global___CampaignOutcomeRegex:
+        """1 when the pattern matches what the callee said in any turn, 0 otherwise."""
+
+    @_builtins.property
+    def regex_bot_answer(self) -> Global___CampaignOutcomeRegex:
+        """1 when the pattern matches what the bot answered in any turn, 0 otherwise."""
+
+    @_builtins.property
+    def matched_parameter_value(self) -> Global___CampaignOutcomeParameterValue:
+        """1 when the context parameter held the value in any turn, 0 otherwise."""
+
+    @_builtins.property
+    def llm_analysis(self) -> Global___CampaignOutcomeLlmAnalysis:
+        """A text: the answer of an LLM to the prompt about the conversation, for a finished call."""
+
+    def __init__(
+        self,
+        *,
+        display_name: _builtins.str = ...,
+        aggregation: Global___CampaignOutcomeAggregation.ValueType = ...,
+        specific_intents: Global___CampaignOutcomeIntents | None = ...,
+        regex_user_input: Global___CampaignOutcomeRegex | None = ...,
+        regex_bot_answer: Global___CampaignOutcomeRegex | None = ...,
+        matched_parameter_value: Global___CampaignOutcomeParameterValue | None = ...,
+        llm_analysis: Global___CampaignOutcomeLlmAnalysis | None = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _typing.Literal["llm_analysis", b"llm_analysis", "matched_parameter_value", b"matched_parameter_value", "regex_bot_answer", b"regex_bot_answer", "regex_user_input", b"regex_user_input", "rule", b"rule", "specific_intents", b"specific_intents"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["aggregation", b"aggregation", "display_name", b"display_name", "llm_analysis", b"llm_analysis", "matched_parameter_value", b"matched_parameter_value", "regex_bot_answer", b"regex_bot_answer", "regex_user_input", b"regex_user_input", "rule", b"rule", "specific_intents", b"specific_intents"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    _WhichOneofReturnType_rule: _TypeAlias = _typing.Literal["specific_intents", "regex_user_input", "regex_bot_answer", "matched_parameter_value", "llm_analysis"]  # noqa: Y015
+    _WhichOneofArgType_rule: _TypeAlias = _typing.Literal["rule", b"rule"]  # noqa: Y015
+    def WhichOneof(self, oneof_group: _WhichOneofArgType_rule) -> _WhichOneofReturnType_rule | None: ...
+
+Global___CampaignOutcomeConfiguration: _TypeAlias = CampaignOutcomeConfiguration  # noqa: Y015
+
+@_typing.final
+class CampaignOutcomeIntents(_message.Message):
+    """The intents of a <code>CampaignOutcomeConfiguration.specific_intents</code> rule."""
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    INTENTS_FIELD_NUMBER: _builtins.int
+    @_builtins.property
+    def intents(self) -> _containers.RepeatedCompositeFieldContainer[Global___CampaignOutcomeIntent]:
+        """Required. 1 to 50 intents; the outcome is 1 only when the conversation matched all of them."""
+
+    def __init__(
+        self,
+        *,
+        intents: _abc.Iterable[Global___CampaignOutcomeIntent] | None = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["intents", b"intents"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___CampaignOutcomeIntents: _TypeAlias = CampaignOutcomeIntents  # noqa: Y015
+
+@_typing.final
+class CampaignOutcomeIntent(_message.Message):
+    """One intent of a <code>CampaignOutcomeIntents</code> rule."""
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    NAME_FIELD_NUMBER: _builtins.int
+    DISPLAY_NAME_FIELD_NUMBER: _builtins.int
+    name: _builtins.str
+    """Required. Resource name of the intent; the conversation is compared by it.
+    The format is: <pre><code>projects/&lt;project_uuid&gt;/agent/intents/&lt;intent_uuid&gt;</code></pre>
+    """
+    display_name: _builtins.str
+    """Required. Display name of the intent, shown to the operator."""
+    def __init__(
+        self,
+        *,
+        name: _builtins.str = ...,
+        display_name: _builtins.str = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["display_name", b"display_name", "name", b"name"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___CampaignOutcomeIntent: _TypeAlias = CampaignOutcomeIntent  # noqa: Y015
+
+@_typing.final
+class CampaignOutcomeRegex(_message.Message):
+    """The pattern of a <code>CampaignOutcomeConfiguration.regex_user_input</code> or <code>regex_bot_answer</code> rule."""
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    PATTERN_FIELD_NUMBER: _builtins.int
+    pattern: _builtins.str
+    """Required. ECMAScript regular expression, at most 2000 characters, either plain (<code>yes|ja</code>) or
+    as a <code>/pattern/flags</code> literal (<code>/yes|ja/i</code>). Not compiled by the server.
+    """
+    def __init__(
+        self,
+        *,
+        pattern: _builtins.str = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["pattern", b"pattern"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___CampaignOutcomeRegex: _TypeAlias = CampaignOutcomeRegex  # noqa: Y015
+
+@_typing.final
+class CampaignOutcomeParameterValue(_message.Message):
+    """The parameter of a <code>CampaignOutcomeConfiguration.matched_parameter_value</code> rule."""
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    CONTEXT_NAME_FIELD_NUMBER: _builtins.int
+    PARAMETER_NAME_FIELD_NUMBER: _builtins.int
+    PARAMETER_VALUE_FIELD_NUMBER: _builtins.int
+    context_name: _builtins.str
+    """Required. Name of the context, as its last segment (<code>c-input</code>) or as the full context resource
+    name; compared by its last segment. At most 256 characters.
+    """
+    parameter_name: _builtins.str
+    """Required. Name or display name of the parameter. At most 256 characters."""
+    parameter_value: _builtins.str
+    """Required. The value the parameter must hold (its value or its original value). At most 256 characters."""
+    def __init__(
+        self,
+        *,
+        context_name: _builtins.str = ...,
+        parameter_name: _builtins.str = ...,
+        parameter_value: _builtins.str = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["context_name", b"context_name", "parameter_name", b"parameter_name", "parameter_value", b"parameter_value"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___CampaignOutcomeParameterValue: _TypeAlias = CampaignOutcomeParameterValue  # noqa: Y015
+
+@_typing.final
+class CampaignOutcomeLlmAnalysis(_message.Message):
+    """The prompt of a <code>CampaignOutcomeConfiguration.llm_analysis</code> rule."""
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    CCAI_SERVICE_NAME_FIELD_NUMBER: _builtins.int
+    LLM_PROMPT_FIELD_NUMBER: _builtins.int
+    ccai_service_name: _builtins.str
+    """Required. Resource name of the CCAI service whose LLM answers the prompt. A name, never a credential."""
+    llm_prompt: _builtins.str
+    """Required. The question asked about the conversation, 1 to 16000 characters."""
+    def __init__(
+        self,
+        *,
+        ccai_service_name: _builtins.str = ...,
+        llm_prompt: _builtins.str = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["ccai_service_name", b"ccai_service_name", "llm_prompt", b"llm_prompt"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___CampaignOutcomeLlmAnalysis: _TypeAlias = CampaignOutcomeLlmAnalysis  # noqa: Y015
 
 @_typing.final
 class CampaignStatistics(_message.Message):
@@ -1147,7 +1395,8 @@ class CampaignAssignment(_message.Message):
         """Create a new campaign with these settings, in the enclosing request&apos;s project, and add the
         calls to it. Only <code>display_name</code>, <code>max_parallel_calls</code>,
         <code>max_attempts</code>, <code>retry_delay</code>, <code>campaign_common_services_config</code>,
-        <code>campaign_sip_caller_config</code> and <code>calling_window</code> are read; output-only fields
+        <code>campaign_sip_caller_config</code>, <code>calling_window</code> and
+        <code>outcome_configurations</code> are read; output-only fields
         (<code>calling_window.next_window_start</code> included) must be unset. Its call defaults are
         checked as on <code>CreateCampaign</code> and then apply to the calls of this request and to every
         later call of the campaign exactly as described at
@@ -1328,7 +1577,9 @@ class UpdateCampaignRequest(_message.Message):
         <code>retry_delay</code>, <code>campaign_common_services_config</code> and
         <code>campaign_sip_caller_config</code>, the last two also as any nested sub-path (e.g.
         <code>campaign_common_services_config.nlu_vtsi_config.agent_name</code>,
-        <code>campaign_sip_caller_config.sip_headers</code>). An empty mask, or an unknown, output-only
+        <code>campaign_sip_caller_config.sip_headers</code>), <code>calling_window</code> (see
+        <code>Campaign.calling_window</code>) and <code>outcome_configurations</code>, which replaces the whole
+        list (a path below it is rejected). An empty mask, or an unknown, output-only
         or immutable path (a nested path is checked against the message type it names), is rejected
         with <code>INVALID_ARGUMENT</code> naming the path. A path in the mask with an unset value
         writes the create default (<code>display_name</code> empty writes
@@ -1605,9 +1856,10 @@ class ListCampaignsRequest(_message.Message):
         relative to the <code>Campaign</code> message (no <code>campaigns.</code> prefix), as in
         <a href="index.html#ondewo.vtsi.GetCampaignRequest">GetCampaignRequest.field_mask</a>.
         <code>name</code> is always populated. Unset or empty returns every field EXCEPT
-        <code>campaign_callers</code> and <code>campaign_callers_truncated</code>, which are populated only when
-        the mask names them explicitly (a page of full caller lists could exceed gRPC&apos;s default 4 MiB message
-        limit). When the mask names either of them, the page holds at most 20 campaigns: a larger
+        <code>campaign_callers</code>, <code>campaign_callers_truncated</code> and
+        <code>outcome_configurations</code>, which are populated only when the mask names them explicitly (a page
+        of full caller lists or outcome lists could exceed gRPC&apos;s default 4 MiB message limit). When the mask
+        names either of the caller fields, the page holds at most 20 campaigns: a larger
         <code>page_size</code> is clamped to 20 (not rejected). For the complete, paginated callers of one
         campaign use <code>Calls.ListCallers</code> with the campaign selector. An unknown path is rejected with
         <code>INVALID_ARGUMENT</code> naming it. Not part of the paging contract: a <code>page_token</code> stays
@@ -2192,7 +2444,8 @@ class StreamCampaignStatusResponse(_message.Message):
     def campaigns(self) -> _containers.RepeatedCompositeFieldContainer[Global___Campaign]:
         """Campaigns that changed (every matching campaign in the snapshot), with their statistics. The call
         defaults <code>campaign_common_services_config</code> and <code>campaign_sip_caller_config</code>
-        are always left unset here; read them with <code>GetCampaign</code>.
+        and <code>outcome_configurations</code> are always left unset here; read them with
+        <code>GetCampaign</code>.
         """
 
     @_builtins.property
