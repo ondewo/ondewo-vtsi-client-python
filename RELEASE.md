@@ -2,30 +2,72 @@
 
 *****************
 
-## Release ONDEWO VTSI Python Client 9.6.0
+## Unreleased
 
 ### New Features
 
-* [[OND236-120]](https://ondewo.atlassian.net/browse/OND236-120) Every speech-to-speech and SIP setting that changes how a call behaves is settable per call
-  (ondewo-vtsi-api 9.6.0, every new scalar `optional`, a set value wins over the deployment's setting):
-  `InterruptionHandlingConfig` 10-15, `TurnDetectionConfig` 16-20, `ResponseTimingConfig` 6-9, `NluVtsiConfig` 11-13,
-  `S2tVtsiConfig.failure_sip_trigger`, `DtmfConfig` 5-6, the new `BotTransferConfig`
-  (`VoiceInteractionConfig.bot_transfer_config`) and the new `SipVtsiConfig` (`CommonServicesConfig.sip_vtsi_config`).
-* [[OND236-120]](https://ondewo.atlassian.net/browse/OND236-120) `Call.dialed_number = 30` (output only): the inbound number a
-  carrier-trunk caller dialled.
-* [[OND236-120]](https://ondewo.atlassian.net/browse/OND236-120) `NluVtsiConfig` 14-15 (AI Teams push backlog),
-  `T2sVtsiConfig` 4-5 (synthesis timeout, cache retention), `ResponseTimingConfig` 10-11 (call-length NLU stream
-  waits) and `CommonServicesConfig.max_call_duration_seconds = 7`.
 * [[OND235-255]](https://ondewo.atlassian.net/browse/OND235-255) The vendored `ondewo/s2t` carries
   `TranscribeRequestConfig.silero = 13` (ondewo-s2t-api e1b0b31), the Silero arm of the `voice_activity_detection`
   oneof, so a Listener or Caller can send per-request Silero VAD options in `s2t_transcribe_request_config`.
 
 ### Improvements
 
-* Tracking API Version 9.6.0 of [ondewo-vtsi-api](https://github.com/ondewo/ondewo-vtsi-api) (unreleased; built
-  against commit `091cc56cf631716d1f7e5c4e6951d068392cf578`). The vendored `ondewo/s2t` stubs are byte-identical to
-  ondewo-s2t-client-python `70829d25def0d0f05d33c27f6363ebc761d97160`; `ondewo/vtsi` changes in docstrings only and
-  the vendored `ondewo/{nlu,t2s,sip,qa}` stubs are byte-identical to 9.5.3's.
+* Built against ondewo-vtsi-api `105fb25529167cffa056da8d9dd5779f1f91d06c` (branch
+  `feature/OND236-120-barge-in-cancel`, 9.7.0 plus the silero options). The vendored `ondewo/s2t` stubs are
+  byte-identical to ondewo-s2t-client-python `70829d25def0d0f05d33c27f6363ebc761d97160`; the vendored
+  `ondewo/{nlu,t2s,sip,qa}` stubs and `ondewo/vtsi` (docstrings aside) are 9.7.0's.
+
+*****************
+
+## Release ONDEWO VTSI Python Client 9.7.0
+
+### Improvements
+
+* Tracking API Version [9.7.0](https://github.com/ondewo/ondewo-vtsi-api/releases/tag/9.7.0) ( [Documentation](https://ondewo.github.io/ondewo-vtsi-api/) )
+
+*****************
+
+## Release ONDEWO VTSI Python Client 9.6.1
+
+### Bug Fixes
+
+* Vendored protos byte-identical to the released service clients again: the vendored `ondewo/{nlu,qa,s2t,t2s,sip}`
+  modules are generated from the verbatim `ondewo-nlu-api` 7.6.0, `ondewo-s2t-api` 7.6.0, `ondewo-t2s-api` 6.7.0 and
+  `ondewo-sip-api` 5.7.0 protos once more, so they are byte-identical to `ondewo-nlu-client` 7.6.1,
+  `ondewo-s2t-client` 7.6.3, `ondewo-t2s-client` 6.7.2 and `ondewo-sip-client` 5.7.3. 9.6.0 shipped them with
+  re-wrapped docstrings (code identical), which broke a byte-for-byte install alongside those clients.
+* Tracking API Version [9.6.1](https://github.com/ondewo/ondewo-vtsi-api/releases/tag/9.6.1)
+  ( [Documentation](https://ondewo.github.io/ondewo-vtsi-api/) ); `ondewo/vtsi` is unchanged from 9.6.0.
+
+*****************
+
+## Release ONDEWO VTSI Python Client 9.6.0
+
+### New Features
+
+* [[OND236-120]](https://ondewo.atlassian.net/browse/OND236-120) Every speech-to-speech and SIP setting that changes
+  how a call behaves is settable per call through `CommonServicesConfig`. Every new scalar is `optional`: left unset
+  it keeps the deployment's setting, a set value wins over it. New fields: `InterruptionHandlingConfig` 10-15,
+  `TurnDetectionConfig` 16-20, `ResponseTimingConfig` 6-9, `NluVtsiConfig` 11-13,
+  `S2tVtsiConfig.failure_sip_trigger = 3`, `DtmfConfig` 5-6, the new `BotTransferConfig`
+  (`VoiceInteractionConfig.bot_transfer_config = 7`) and the new `SipVtsiConfig`
+  (`CommonServicesConfig.sip_vtsi_config = 6`).
+* [[OND236-120]](https://ondewo.atlassian.net/browse/OND236-120) `Call.dialed_number = 30` (output only): the inbound
+  number a carrier-trunk caller dialled.
+* [[OND236-120]](https://ondewo.atlassian.net/browse/OND236-120) The AI Teams push backlog
+  `NluVtsiConfig.ai_teams_push_max_age_seconds = 14` (default 30 s) and `ai_teams_push_max_spoken = 15` (default 2),
+  `0` switching each off; `T2sVtsiConfig.synthesize_timeout_seconds = 4` and `cache_retention = 5`;
+  `ResponseTimingConfig.nlu_call_stream_turn_timeout_seconds = 10` and `nlu_call_stream_turn_quiet_seconds = 11`; and
+  `CommonServicesConfig.max_call_duration_seconds = 7`.
+* [[OND236-120]](https://ondewo.atlassian.net/browse/OND236-120) Documented: the dictation hold of ondewo-csi is on by
+  default only for a turn whose NLU answer asks for a value (`DictationConfig.hold_enabled` unset), and
+  `expected_input_enabled` defaults to `true`.
+
+### Improvements
+
+* Tracking API Version [9.6.0](https://github.com/ondewo/ondewo-vtsi-api/releases/tag/9.6.0)
+  ( [Documentation](https://ondewo.github.io/ondewo-vtsi-api/) ). Field names are the proto names; the accessors
+  follow each language's naming.
 
 *****************
 
