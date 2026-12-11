@@ -16,12 +16,16 @@
 * [[OND236-120]](https://ondewo.atlassian.net/browse/OND236-120) `NluVtsiConfig` 14-15 (AI Teams push backlog),
   `T2sVtsiConfig` 4-5 (synthesis timeout, cache retention), `ResponseTimingConfig` 10-11 (call-length NLU stream
   waits) and `CommonServicesConfig.max_call_duration_seconds = 7`.
+* [[OND235-255]](https://ondewo.atlassian.net/browse/OND235-255) The vendored `ondewo/s2t` carries
+  `TranscribeRequestConfig.silero = 13` (ondewo-s2t-api e1b0b31), the Silero arm of the `voice_activity_detection`
+  oneof, so a Listener or Caller can send per-request Silero VAD options in `s2t_transcribe_request_config`.
 
 ### Improvements
 
 * Tracking API Version 9.6.0 of [ondewo-vtsi-api](https://github.com/ondewo/ondewo-vtsi-api) (unreleased; built
-  against commit `c1b0c15398ca69d5b1a07d9baf0b2c88a9e2aba9`). Only the `ondewo/vtsi` stubs change; the vendored
-  `ondewo/{nlu,s2t,t2s,sip,qa}` stubs are byte-identical to 9.5.3's.
+  against commit `091cc56cf631716d1f7e5c4e6951d068392cf578`). The vendored `ondewo/s2t` stubs are byte-identical to
+  ondewo-s2t-client-python `70829d25def0d0f05d33c27f6363ebc761d97160`; `ondewo/vtsi` changes in docstrings only and
+  the vendored `ondewo/{nlu,t2s,sip,qa}` stubs are byte-identical to 9.5.3's.
 
 *****************
 
