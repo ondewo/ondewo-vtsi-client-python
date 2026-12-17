@@ -131,7 +131,7 @@ class _ServiceTierEnumTypeWrapper(_enum_type_wrapper._EnumTypeWrapper[_ServiceTi
     """Priority service tier."""
 
 class ServiceTier(_ServiceTier, metaclass=_ServiceTierEnumTypeWrapper):
-    """<p>Latency tier to use for processing an OpenAI request. Affects cost and throughput.</p>"""
+    """Latency tier to use for processing an OpenAI request. Affects cost and throughput."""
 
 SERVICE_TIER_UNSPECIFIED: ServiceTier.ValueType  # 0
 """Unspecified service tier."""
@@ -163,7 +163,7 @@ class _VerbosityEnumTypeWrapper(_enum_type_wrapper._EnumTypeWrapper[_Verbosity.V
     """High verbosity."""
 
 class Verbosity(_Verbosity, metaclass=_VerbosityEnumTypeWrapper):
-    """<p>Verbosity level for the response output.</p>"""
+    """Verbosity level for the response output."""
 
 VERBOSITY_UNSPECIFIED: Verbosity.ValueType  # 0
 """Unspecified verbosity."""
@@ -193,7 +193,7 @@ class _ReasoningEffortEnumTypeWrapper(_enum_type_wrapper._EnumTypeWrapper[_Reaso
     """High reasoning effort."""
 
 class ReasoningEffort(_ReasoningEffort, metaclass=_ReasoningEffortEnumTypeWrapper):
-    """<p>Effort level for reasoning models (e.g., o1, o3). Controls the trade-off between speed and quality.</p>"""
+    """Effort level for reasoning models (e.g., o1, o3). Controls the trade-off between speed and quality."""
 
 REASONING_EFFORT_UNSPECIFIED: ReasoningEffort.ValueType  # 0
 """Unspecified reasoning effort."""
@@ -223,7 +223,7 @@ class _VadMethodEnumTypeWrapper(_enum_type_wrapper._EnumTypeWrapper[_VadMethod.V
     """Use the Silero model, configured by <code>VoiceActivityDetection.silero</code>."""
 
 class VadMethod(_VadMethod, metaclass=_VadMethodEnumTypeWrapper):
-    """<p>VadMethod selects the model used to split the audio stream into utterances.</p>"""
+    """VadMethod selects the model used to split the audio stream into utterances."""
 
 VAD_METHOD_UNSPECIFIED: VadMethod.ValueType  # 0
 """No explicit choice. The method is then taken from the legacy
@@ -261,10 +261,7 @@ class _TsdMethodEnumTypeWrapper(_enum_type_wrapper._EnumTypeWrapper[_TsdMethod.V
     """
 
 class TsdMethod(_TsdMethod, metaclass=_TsdMethodEnumTypeWrapper):
-    """<p>TsdMethod selects the model used for target-speaker detection (TSD): deciding whether a
-    newly detected utterance came from the main speaker of the call, so that speech from anyone
-    else (crosstalk, background speakers, barge-in) can be rejected.</p>
-    """
+    """TsdMethod selects the model used for target-speaker detection (TSD): deciding whether a newly detected utterance came from the main speaker of the call, so that speech from anyone else (crosstalk, background speakers, barge-in) can be rejected."""
 
 TSD_METHOD_UNSPECIFIED: TsdMethod.ValueType  # 0
 """No explicit choice. TSD then follows the behaviour of older configurations that predate
@@ -292,7 +289,7 @@ class TranscribeRequestConfig(_message.Message):
     Configuration Message //
     /////////////////////////
 
-    <p>Configuration for a request to transcribe audio</p>
+    Configuration for a request to transcribe audio
     """
 
     DESCRIPTOR: _descriptor.Descriptor
@@ -303,11 +300,13 @@ class TranscribeRequestConfig(_message.Message):
     POST_PROCESSING_FIELD_NUMBER: _builtins.int
     UTTERANCE_DETECTION_FIELD_NUMBER: _builtins.int
     PYANNOTE_FIELD_NUMBER: _builtins.int
+    SILERO_FIELD_NUMBER: _builtins.int
     RETURN_OPTIONS_FIELD_NUMBER: _builtins.int
     LANGUAGE_FIELD_NUMBER: _builtins.int
     TASK_FIELD_NUMBER: _builtins.int
     S2T_SERVICE_CONFIG_FIELD_NUMBER: _builtins.int
     S2T_CLOUD_PROVIDER_CONFIG_FIELD_NUMBER: _builtins.int
+    ACOUSTIC_MODEL_LOOKAHEAD_FIELD_NUMBER: _builtins.int
     s2t_pipeline_id: _builtins.str
     """Required. id of the pipeline (model setup) that will generate audio"""
     decoding: Global___Decoding.ValueType
@@ -315,9 +314,24 @@ class TranscribeRequestConfig(_message.Message):
     language_model_name: _builtins.str
     """Name of the language model"""
     language: _builtins.str
-    """Optional. Specify language of transcription to return"""
+    """Optional. Specify language of transcription to return. For a multilingual acoustic model the language of the
+    audio: a locale such as &apos;de-DE&apos; (nemotron-3.5-asr-streaming: one of its 40 locales, or a bare code such
+    as &apos;de&apos;). Nemotron also takes &apos;auto&apos;: the model detects the language itself and every
+    transcription returns it in <code>Transcription.detected_language</code>. Unset: the language of the pipeline.
+    A language the acoustic model does not support is refused (INVALID_ARGUMENT).
+    """
     task: _builtins.str
     """Optional. Specify task of s2t model, e.g. &apos;transcribe&apos; and &apos;translate&apos;"""
+    acoustic_model_lookahead: _builtins.int
+    """Optional. The lookahead of a streaming acoustic model: its right attention context in encoder frames, which sets
+    the size of the audio chunk the model needs before it emits text, and so its latency (the larger, the more
+    accurate). nemotron-3.5-asr-streaming (pipelines of acoustic model type <code>nemotron_streaming</code>, and
+    type <code>parakeet</code> pipelines served by a nemotron Triton model) has 80 ms frames and supports
+    0 (80 ms chunk), 1 (160 ms), 3 (320 ms), 6 (560 ms) and 13 (1120 ms). Unset: the lookahead of the pipeline.
+    A value the acoustic model does not support, or any value for an acoustic model without a lookahead, is
+    refused (INVALID_ARGUMENT). Not to be confused with <code>UtteranceDetectionOptions.min_audio_chunk_size</code>,
+    the cadence at which the server processes the audio of a stream.
+    """
     @_builtins.property
     def post_processing(self) -> Global___PostProcessingOptions:
         """The postprocessing options"""
@@ -328,7 +342,24 @@ class TranscribeRequestConfig(_message.Message):
 
     @_builtins.property
     def pyannote(self) -> Global___Pyannote:
-        """Voice activity detection with pyannote"""
+        """Voice activity detection with pyannote. Applies when the voice activity detection of the pipeline is
+        Pyannote. On a pipeline whose voice activity detection is Silero the server ignores these options (it logs a
+        warning) and keeps the pipeline&apos;s Silero settings: send <code>silero</code> there.
+        """
+
+    @_builtins.property
+    def silero(self) -> Global___Silero:
+        """Voice activity detection with silero. Applies when the voice activity detection of the pipeline is
+        Silero (e.g. the native nemotron streaming pipelines). Each field that is set overrides the pipeline value
+        for this request, an unset optional field keeps the pipeline value: <code>threshold</code> (in [0, 1]),
+        <code>min_speech_duration_ms</code>, <code>min_silence_duration_ms</code> and <code>speech_pad_ms</code>
+        (each &gt;= 0); a value out of range is refused (INVALID_ARGUMENT). <code>min_silence_duration_ms</code> also
+        sets the silence after which the server ends an utterance and the lower bound of the hold after a turn
+        judged not finished, as <code>Pyannote.min_duration_off</code> does on a Pyannote pipeline. <code>model_name</code>,
+        <code>min_audio_size</code>, <code>triton_server_host</code> and <code>triton_server_port</code> are not read
+        from a request: the pipeline&apos;s are used. On a pipeline whose voice activity detection is Pyannote these
+        options are refused (INVALID_ARGUMENT): send <code>pyannote</code> there.
+        """
 
     @_builtins.property
     def return_options(self) -> Global___TranscriptionReturnOptions:
@@ -384,16 +415,20 @@ class TranscribeRequestConfig(_message.Message):
         post_processing: Global___PostProcessingOptions | None = ...,
         utterance_detection: Global___UtteranceDetectionOptions | None = ...,
         pyannote: Global___Pyannote | None = ...,
+        silero: Global___Silero | None = ...,
         return_options: Global___TranscriptionReturnOptions | None = ...,
         language: _builtins.str | None = ...,
         task: _builtins.str | None = ...,
         s2t_service_config: _struct_pb2.Struct | None = ...,
         s2t_cloud_provider_config: Global___S2tCloudProviderConfig | None = ...,
+        acoustic_model_lookahead: _builtins.int | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["_language", b"_language", "_s2t_cloud_provider_config", b"_s2t_cloud_provider_config", "_s2t_service_config", b"_s2t_service_config", "_task", b"_task", "language", b"language", "language_model_name", b"language_model_name", "oneof_language_model_name", b"oneof_language_model_name", "oneof_post_processing", b"oneof_post_processing", "oneof_return_options", b"oneof_return_options", "oneof_utterance_detection", b"oneof_utterance_detection", "post_processing", b"post_processing", "pyannote", b"pyannote", "return_options", b"return_options", "s2t_cloud_provider_config", b"s2t_cloud_provider_config", "s2t_service_config", b"s2t_service_config", "task", b"task", "utterance_detection", b"utterance_detection", "voice_activity_detection", b"voice_activity_detection"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["_acoustic_model_lookahead", b"_acoustic_model_lookahead", "_language", b"_language", "_s2t_cloud_provider_config", b"_s2t_cloud_provider_config", "_s2t_service_config", b"_s2t_service_config", "_task", b"_task", "acoustic_model_lookahead", b"acoustic_model_lookahead", "language", b"language", "language_model_name", b"language_model_name", "oneof_language_model_name", b"oneof_language_model_name", "oneof_post_processing", b"oneof_post_processing", "oneof_return_options", b"oneof_return_options", "oneof_utterance_detection", b"oneof_utterance_detection", "post_processing", b"post_processing", "pyannote", b"pyannote", "return_options", b"return_options", "s2t_cloud_provider_config", b"s2t_cloud_provider_config", "s2t_service_config", b"s2t_service_config", "silero", b"silero", "task", b"task", "utterance_detection", b"utterance_detection", "voice_activity_detection", b"voice_activity_detection"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["_language", b"_language", "_s2t_cloud_provider_config", b"_s2t_cloud_provider_config", "_s2t_service_config", b"_s2t_service_config", "_task", b"_task", "decoding", b"decoding", "language", b"language", "language_model_name", b"language_model_name", "oneof_language_model_name", b"oneof_language_model_name", "oneof_post_processing", b"oneof_post_processing", "oneof_return_options", b"oneof_return_options", "oneof_utterance_detection", b"oneof_utterance_detection", "post_processing", b"post_processing", "pyannote", b"pyannote", "return_options", b"return_options", "s2t_cloud_provider_config", b"s2t_cloud_provider_config", "s2t_pipeline_id", b"s2t_pipeline_id", "s2t_service_config", b"s2t_service_config", "task", b"task", "utterance_detection", b"utterance_detection", "voice_activity_detection", b"voice_activity_detection"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["_acoustic_model_lookahead", b"_acoustic_model_lookahead", "_language", b"_language", "_s2t_cloud_provider_config", b"_s2t_cloud_provider_config", "_s2t_service_config", b"_s2t_service_config", "_task", b"_task", "acoustic_model_lookahead", b"acoustic_model_lookahead", "decoding", b"decoding", "language", b"language", "language_model_name", b"language_model_name", "oneof_language_model_name", b"oneof_language_model_name", "oneof_post_processing", b"oneof_post_processing", "oneof_return_options", b"oneof_return_options", "oneof_utterance_detection", b"oneof_utterance_detection", "post_processing", b"post_processing", "pyannote", b"pyannote", "return_options", b"return_options", "s2t_cloud_provider_config", b"s2t_cloud_provider_config", "s2t_pipeline_id", b"s2t_pipeline_id", "s2t_service_config", b"s2t_service_config", "silero", b"silero", "task", b"task", "utterance_detection", b"utterance_detection", "voice_activity_detection", b"voice_activity_detection"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    _WhichOneofReturnType__acoustic_model_lookahead: _TypeAlias = _typing.Literal["acoustic_model_lookahead"]  # noqa: Y015
+    _WhichOneofArgType__acoustic_model_lookahead: _TypeAlias = _typing.Literal["_acoustic_model_lookahead", b"_acoustic_model_lookahead"]  # noqa: Y015
     _WhichOneofReturnType__language: _TypeAlias = _typing.Literal["language"]  # noqa: Y015
     _WhichOneofArgType__language: _TypeAlias = _typing.Literal["_language", b"_language"]  # noqa: Y015
     _WhichOneofReturnType__s2t_cloud_provider_config: _TypeAlias = _typing.Literal["s2t_cloud_provider_config"]  # noqa: Y015
@@ -410,8 +445,10 @@ class TranscribeRequestConfig(_message.Message):
     _WhichOneofArgType_oneof_return_options: _TypeAlias = _typing.Literal["oneof_return_options", b"oneof_return_options"]  # noqa: Y015
     _WhichOneofReturnType_oneof_utterance_detection: _TypeAlias = _typing.Literal["utterance_detection"]  # noqa: Y015
     _WhichOneofArgType_oneof_utterance_detection: _TypeAlias = _typing.Literal["oneof_utterance_detection", b"oneof_utterance_detection"]  # noqa: Y015
-    _WhichOneofReturnType_voice_activity_detection: _TypeAlias = _typing.Literal["pyannote"]  # noqa: Y015
+    _WhichOneofReturnType_voice_activity_detection: _TypeAlias = _typing.Literal["pyannote", "silero"]  # noqa: Y015
     _WhichOneofArgType_voice_activity_detection: _TypeAlias = _typing.Literal["voice_activity_detection", b"voice_activity_detection"]  # noqa: Y015
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__acoustic_model_lookahead) -> _WhichOneofReturnType__acoustic_model_lookahead | None: ...
     @_typing.overload
     def WhichOneof(self, oneof_group: _WhichOneofArgType__language) -> _WhichOneofReturnType__language | None: ...
     @_typing.overload
@@ -435,7 +472,7 @@ Global___TranscribeRequestConfig: _TypeAlias = TranscribeRequestConfig  # noqa: 
 
 @_typing.final
 class S2tCloudProviderConfig(_message.Message):
-    """<p>Configuration for cloud provider settings for Speech-to-Text (S2T).</p>"""
+    """Configuration for cloud provider settings for Speech-to-Text (S2T)."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -492,7 +529,7 @@ Global___S2tCloudProviderConfig: _TypeAlias = S2tCloudProviderConfig  # noqa: Y0
 
 @_typing.final
 class S2tCloudProviderConfigAmazon(_message.Message):
-    """<p>Configuration details specific to the Amazon web service speech-to-text provider.</p>"""
+    """Configuration details specific to the Amazon web service speech-to-text provider."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -552,7 +589,7 @@ Global___S2tCloudProviderConfigAmazon: _TypeAlias = S2tCloudProviderConfigAmazon
 
 @_typing.final
 class S2tCloudProviderConfigDeepgram(_message.Message):
-    """<p>Configuration details specific to the Deepgram speech-to-text provider.</p>"""
+    """Configuration details specific to the Deepgram speech-to-text provider."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -620,7 +657,7 @@ Global___S2tCloudProviderConfigDeepgram: _TypeAlias = S2tCloudProviderConfigDeep
 
 @_typing.final
 class S2tCloudProviderConfigGoogle(_message.Message):
-    """<p>Configuration details specific to the Google speech-to-text provider.</p>"""
+    """Configuration details specific to the Google speech-to-text provider."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -688,7 +725,7 @@ Global___S2tCloudProviderConfigGoogle: _TypeAlias = S2tCloudProviderConfigGoogle
 
 @_typing.final
 class S2tCloudProviderConfigMicrosoft(_message.Message):
-    """<p>Configuration details specific to the Microsoft Azure speech-to-text provider.</p>"""
+    """Configuration details specific to the Microsoft Azure speech-to-text provider."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -726,7 +763,7 @@ Global___S2tCloudProviderConfigMicrosoft: _TypeAlias = S2tCloudProviderConfigMic
 
 @_typing.final
 class TranscriptionReturnOptions(_message.Message):
-    """<p>Configuration of the return values of a transcribe request</p>"""
+    """Configuration of the return values of a transcribe request"""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -739,6 +776,8 @@ class TranscriptionReturnOptions(_message.Message):
     RETURN_ALTERNATIVE_WORDS_NR_FIELD_NUMBER: _builtins.int
     RETURN_WORD_TIMING_FIELD_NUMBER: _builtins.int
     RETURN_END_OF_SPEECH_CANDIDATE_FIELD_NUMBER: _builtins.int
+    RETURN_TURN_DECISIONS_FIELD_NUMBER: _builtins.int
+    RETURN_PROCESSING_METRICS_FIELD_NUMBER: _builtins.int
     return_start_of_speech: _builtins.bool
     """should server make response indicating that the beginning of the speech was detected"""
     return_audio: _builtins.bool
@@ -764,6 +803,26 @@ class TranscriptionReturnOptions(_message.Message):
     replaces every return option at once and must repeat this field, or the candidate stops for the rest of the
     stream. Defaults to false: no candidate is sent, exactly as before this field existed.
     """
+    return_turn_decisions: _builtins.bool
+    """Optional. Whether the server reports its turn decisions on a stream (see
+    <code>TranscribeStreamResponse.turn_decision</code> for what is sent and when): why each utterance ended, and
+    each verdict of the turn detector that kept an utterance open. Only used in TranscribeStream. Meant for
+    diagnosis, e.g. a test console. Fixed per stream like <code>return_end_of_speech_candidate</code>: a later
+    <code>return_options</code> block replaces every return option at once and must repeat this field. Defaults to
+    false: no decision is sent, exactly as before this field existed.
+    """
+    return_processing_metrics: _builtins.bool
+    """Optional. Whether the server reports what each of its processing steps measured and decided
+    (<code>ProcessingMetrics</code>): audio pre-processing, voice activity detection, acoustic model calls, word
+    timing, turn detection, target speaker detection, post-processing and the response itself, each with its
+    latency, its score and threshold where the component has one, and its decision. Used in TranscribeStream
+    (<code>TranscribeStreamResponse.processing_metrics</code>) and TranscribeFile
+    (<code>TranscribeFileResponse.processing_metrics</code>). Meant for diagnosis and benchmarks; the server measures
+    with timers only and makes no extra model call for it. Fixed per stream like
+    <code>return_end_of_speech_candidate</code>: a later <code>return_options</code> block replaces every return
+    option at once and must repeat this field. Defaults to false: no metrics are collected or sent, exactly as
+    before this field existed. (Field 10 is <code>return_turn_decisions</code> of ondewo-s2t-api 7.7.0.)
+    """
     def __init__(
         self,
         *,
@@ -776,10 +835,12 @@ class TranscriptionReturnOptions(_message.Message):
         return_alternative_words_nr: _builtins.int = ...,
         return_word_timing: _builtins.bool = ...,
         return_end_of_speech_candidate: _builtins.bool = ...,
+        return_turn_decisions: _builtins.bool = ...,
+        return_processing_metrics: _builtins.bool = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["return_alternative_transcriptions", b"return_alternative_transcriptions", "return_alternative_transcriptions_nr", b"return_alternative_transcriptions_nr", "return_alternative_words", b"return_alternative_words", "return_alternative_words_nr", b"return_alternative_words_nr", "return_audio", b"return_audio", "return_confidence_score", b"return_confidence_score", "return_end_of_speech_candidate", b"return_end_of_speech_candidate", "return_start_of_speech", b"return_start_of_speech", "return_word_timing", b"return_word_timing"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["return_alternative_transcriptions", b"return_alternative_transcriptions", "return_alternative_transcriptions_nr", b"return_alternative_transcriptions_nr", "return_alternative_words", b"return_alternative_words", "return_alternative_words_nr", b"return_alternative_words_nr", "return_audio", b"return_audio", "return_confidence_score", b"return_confidence_score", "return_end_of_speech_candidate", b"return_end_of_speech_candidate", "return_processing_metrics", b"return_processing_metrics", "return_start_of_speech", b"return_start_of_speech", "return_turn_decisions", b"return_turn_decisions", "return_word_timing", b"return_word_timing"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
@@ -787,7 +848,7 @@ Global___TranscriptionReturnOptions: _TypeAlias = TranscriptionReturnOptions  # 
 
 @_typing.final
 class UtteranceDetectionOptions(_message.Message):
-    """<p>Configuration of the options to detect utterances</p>"""
+    """Configuration of the options to detect utterances"""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -860,7 +921,7 @@ Global___UtteranceDetectionOptions: _TypeAlias = UtteranceDetectionOptions  # no
 
 @_typing.final
 class PostProcessingOptions(_message.Message):
-    """<p>Configuration of the post-processing options</p>"""
+    """Configuration of the post-processing options"""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -902,7 +963,7 @@ class Transcription(_message.Message):
      TRANSCRIPTION TYPE  //
     /////////////////////////
 
-    <p>The transcription message</p>
+    The transcription message
     """
 
     DESCRIPTOR: _descriptor.Descriptor
@@ -911,11 +972,19 @@ class Transcription(_message.Message):
     CONFIDENCE_SCORE_FIELD_NUMBER: _builtins.int
     WORDS_FIELD_NUMBER: _builtins.int
     ALTERNATIVES_FIELD_NUMBER: _builtins.int
+    DETECTED_LANGUAGE_FIELD_NUMBER: _builtins.int
     transcription: _builtins.str
     """The transcribed text"""
     confidence_score: _builtins.float
     """The corresponding confidence score. The confidence estimate between 0.0 and 1.0. A higher number
     indicates an estimated greater likelihood that the recognized words are correct.
+    """
+    detected_language: _builtins.str
+    """The language the acoustic model detected in the audio of this transcription, as a locale such as
+    &apos;de-DE&apos;. Set by acoustic models that detect the language (nemotron-3.5-asr-streaming, mainly with
+    <code>TranscribeRequestConfig.language</code> &apos;auto&apos;: the language of the last sentence it
+    finished, after its terminal punctuation). Empty when the model detected none (e.g. no sentence finished yet in
+    a non-final transcription) or does not detect languages.
     """
     @_builtins.property
     def words(self) -> _containers.RepeatedCompositeFieldContainer[Global___WordDetail]:
@@ -932,10 +1001,11 @@ class Transcription(_message.Message):
         confidence_score: _builtins.float = ...,
         words: _abc.Iterable[Global___WordDetail] | None = ...,
         alternatives: _abc.Iterable[Global___TranscriptionAlternative] | None = ...,
+        detected_language: _builtins.str = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["alternatives", b"alternatives", "confidence_score", b"confidence_score", "transcription", b"transcription", "words", b"words"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["alternatives", b"alternatives", "confidence_score", b"confidence_score", "detected_language", b"detected_language", "transcription", b"transcription", "words", b"words"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
@@ -943,7 +1013,7 @@ Global___Transcription: _TypeAlias = Transcription  # noqa: Y015
 
 @_typing.final
 class TranscriptionAlternative(_message.Message):
-    """<p>The alternative transcription message</p>"""
+    """The alternative transcription message"""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -977,7 +1047,7 @@ Global___TranscriptionAlternative: _TypeAlias = TranscriptionAlternative  # noqa
 
 @_typing.final
 class WordDetail(_message.Message):
-    """<p>WordDetail provides word-specific information for recognized words.</p>"""
+    """WordDetail provides word-specific information for recognized words."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -1021,7 +1091,7 @@ Global___WordDetail: _TypeAlias = WordDetail  # noqa: Y015
 
 @_typing.final
 class WordAlternative(_message.Message):
-    """<p>The word alternative message</p>"""
+    """The word alternative message"""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -1051,7 +1121,7 @@ class TranscribeStreamRequest(_message.Message):
     TRANSCRIBE STREAM //
     /////////////////////
 
-    <p>Request to transcribe an audio stream</p>
+    Request to transcribe an audio stream
     """
 
     DESCRIPTOR: _descriptor.Descriptor
@@ -1088,7 +1158,7 @@ Global___TranscribeStreamRequest: _TypeAlias = TranscribeStreamRequest  # noqa: 
 
 @_typing.final
 class TranscribeStreamResponse(_message.Message):
-    """<p>The response message of a stream transcription</p>"""
+    """The response message of a stream transcription"""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -1100,6 +1170,8 @@ class TranscribeStreamResponse(_message.Message):
     UTTERANCE_START_FIELD_NUMBER: _builtins.int
     AUDIO_UUID_FIELD_NUMBER: _builtins.int
     END_OF_SPEECH_CANDIDATE_FIELD_NUMBER: _builtins.int
+    TURN_DECISION_FIELD_NUMBER: _builtins.int
+    PROCESSING_METRICS_FIELD_NUMBER: _builtins.int
     CONFIG_FIELD_NUMBER: _builtins.int
     time: _builtins.float
     """The time the transcription took"""
@@ -1134,6 +1206,28 @@ class TranscribeStreamResponse(_message.Message):
         """List of transcriptions with confidence level"""
 
     @_builtins.property
+    def turn_decision(self) -> Global___TurnDecision:
+        """The server's decision about the caller's turn on this chunk. Sent only when the request set
+        <code>TranscriptionReturnOptions.return_turn_decisions</code>: on every final, saying why the utterance ended,
+        and on every chunk where the turn detector kept the utterance open (not finished, no verdict, the dictation
+        guard, a hold), including each new verdict of a detector that is asked again while the utterance is held. With
+        non-final results on it rides on the response the server sends for that chunk anyway; where the chunk would send
+        nothing, one non-final response carries it with the text so far in <code>transcriptions</code>. Unset
+        otherwise.
+        """
+
+    @_builtins.property
+    def processing_metrics(self) -> Global___ProcessingMetrics:
+        """What the server's processing steps measured and decided for this response. Sent only when the request set
+        <code>TranscriptionReturnOptions.return_processing_metrics</code>, on every response of the stream. A non-final
+        response carries the steps recorded since the previous response; a final carries every step of its utterance,
+        i.e. every step since the previous final, including those already sent on the utterance's non-final responses,
+        so a final alone describes its utterance completely. Steps of chunks that sent no response (silence between
+        utterances, a buffered chunk) are carried by the next response. Unset otherwise. (Field 10 is
+        <code>turn_decision</code> of ondewo-s2t-api 7.7.0.)
+        """
+
+    @_builtins.property
     def config(self) -> Global___TranscribeRequestConfig:
         """The configuration for the transcription"""
 
@@ -1148,11 +1242,13 @@ class TranscribeStreamResponse(_message.Message):
         utterance_start: _builtins.bool = ...,
         audio_uuid: _builtins.str = ...,
         end_of_speech_candidate: _builtins.bool = ...,
+        turn_decision: Global___TurnDecision | None = ...,
+        processing_metrics: Global___ProcessingMetrics | None = ...,
         config: Global___TranscribeRequestConfig | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["config", b"config", "oneof_config", b"oneof_config"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["config", b"config", "oneof_config", b"oneof_config", "processing_metrics", b"processing_metrics", "turn_decision", b"turn_decision"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["audio", b"audio", "audio_uuid", b"audio_uuid", "config", b"config", "end_of_speech_candidate", b"end_of_speech_candidate", "final", b"final", "oneof_config", b"oneof_config", "return_audio", b"return_audio", "time", b"time", "transcriptions", b"transcriptions", "utterance_start", b"utterance_start"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["audio", b"audio", "audio_uuid", b"audio_uuid", "config", b"config", "end_of_speech_candidate", b"end_of_speech_candidate", "final", b"final", "oneof_config", b"oneof_config", "processing_metrics", b"processing_metrics", "return_audio", b"return_audio", "time", b"time", "transcriptions", b"transcriptions", "turn_decision", b"turn_decision", "utterance_start", b"utterance_start"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     _WhichOneofReturnType_oneof_config: _TypeAlias = _typing.Literal["config"]  # noqa: Y015
     _WhichOneofArgType_oneof_config: _TypeAlias = _typing.Literal["oneof_config", b"oneof_config"]  # noqa: Y015
@@ -1161,12 +1257,188 @@ class TranscribeStreamResponse(_message.Message):
 Global___TranscribeStreamResponse: _TypeAlias = TranscribeStreamResponse  # noqa: Y015
 
 @_typing.final
+class TurnDecision(_message.Message):
+    """TurnDecision is what the server decided about the caller's turn on one chunk of a stream (see <code>TranscribeStreamResponse.turn_decision</code>): why an utterance ended, or why it was kept open."""
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    class _Outcome:
+        ValueType = _typing.NewType("ValueType", _builtins.int)
+        V: _TypeAlias = ValueType  # noqa: Y015
+
+    class _OutcomeEnumTypeWrapper(_enum_type_wrapper._EnumTypeWrapper[TurnDecision._Outcome.ValueType], _builtins.type):
+        DESCRIPTOR: _descriptor.EnumDescriptor
+        OUTCOME_UNSPECIFIED: TurnDecision._Outcome.ValueType  # 0
+        """Unspecified. Never sent."""
+        OUTCOME_NOT_FINISHED: TurnDecision._Outcome.ValueType  # 1
+        """Not final: the turn detector judged the turn not finished. The utterance stays open until the caller speaks
+        again or the silence reaches <code>TurnDetectionOptions.incomplete_max_silence_seconds</code>.
+        """
+        OUTCOME_NO_VERDICT: TurnDecision._Outcome.ValueType  # 2
+        """Not final: the turn detector gave no usable verdict (unreachable, too late or an unusable answer), which
+        counts as not finished.
+        """
+        OUTCOME_DICTATION_GUARD: TurnDecision._Outcome.ValueType  # 3
+        """Not final: the text stops in the middle of a dictated value (a number, an IBAN, ...), so the turn counts as
+        not finished without asking the turn detector.
+        """
+        OUTCOME_HOLD_UNCERTAIN: TurnDecision._Outcome.ValueType  # 4
+        """Not final: the turn detector judged the turn finished, but with a probability inside a hold band, so the
+        utterance is held for the band's silence before it is committed.
+        """
+        OUTCOME_HOLD_MIN_DELAY: TurnDecision._Outcome.ValueType  # 5
+        """Not final: the turn detector judged the turn finished, committed only after the minimum endpointing delay of
+        silence.
+        """
+        OUTCOME_FINISHED: TurnDecision._Outcome.ValueType  # 6
+        """Final: the turn detector judged the turn finished."""
+        OUTCOME_HOLD_ELAPSED: TurnDecision._Outcome.ValueType  # 7
+        """Final: a hold (<code>OUTCOME_HOLD_UNCERTAIN</code>, <code>OUTCOME_HOLD_MIN_DELAY</code>) ran out in silence."""
+        OUTCOME_SILENCE_LIMIT: TurnDecision._Outcome.ValueType  # 8
+        """Final: after a turn kept open as not finished, the silence reached
+        <code>TurnDetectionOptions.incomplete_max_silence_seconds</code>.
+        """
+        OUTCOME_END_OF_SPEECH: TurnDecision._Outcome.ValueType  # 9
+        """Final: the voice activity detection found the end of speech (<code>min_duration_off</code> of silence) and no
+        turn detector was asked: there is no turn detection on the stream (<code>turn_detector</code> is
+        <code>TURN_DETECTOR_UNSPECIFIED</code>), or the audio after the last partial window was too short or too
+        quiet to judge.
+        """
+        OUTCOME_MAX_UTTERANCE_DURATION: TurnDecision._Outcome.ValueType  # 10
+        """Final: the utterance reached the server's maximum utterance duration."""
+        OUTCOME_END_OF_STREAM: TurnDecision._Outcome.ValueType  # 11
+        """Final: the stream ended during the utterance."""
+
+    class Outcome(_Outcome, metaclass=_OutcomeEnumTypeWrapper):
+        """What the server decided."""
+
+    OUTCOME_UNSPECIFIED: TurnDecision.Outcome.ValueType  # 0
+    """Unspecified. Never sent."""
+    OUTCOME_NOT_FINISHED: TurnDecision.Outcome.ValueType  # 1
+    """Not final: the turn detector judged the turn not finished. The utterance stays open until the caller speaks
+    again or the silence reaches <code>TurnDetectionOptions.incomplete_max_silence_seconds</code>.
+    """
+    OUTCOME_NO_VERDICT: TurnDecision.Outcome.ValueType  # 2
+    """Not final: the turn detector gave no usable verdict (unreachable, too late or an unusable answer), which
+    counts as not finished.
+    """
+    OUTCOME_DICTATION_GUARD: TurnDecision.Outcome.ValueType  # 3
+    """Not final: the text stops in the middle of a dictated value (a number, an IBAN, ...), so the turn counts as
+    not finished without asking the turn detector.
+    """
+    OUTCOME_HOLD_UNCERTAIN: TurnDecision.Outcome.ValueType  # 4
+    """Not final: the turn detector judged the turn finished, but with a probability inside a hold band, so the
+    utterance is held for the band's silence before it is committed.
+    """
+    OUTCOME_HOLD_MIN_DELAY: TurnDecision.Outcome.ValueType  # 5
+    """Not final: the turn detector judged the turn finished, committed only after the minimum endpointing delay of
+    silence.
+    """
+    OUTCOME_FINISHED: TurnDecision.Outcome.ValueType  # 6
+    """Final: the turn detector judged the turn finished."""
+    OUTCOME_HOLD_ELAPSED: TurnDecision.Outcome.ValueType  # 7
+    """Final: a hold (<code>OUTCOME_HOLD_UNCERTAIN</code>, <code>OUTCOME_HOLD_MIN_DELAY</code>) ran out in silence."""
+    OUTCOME_SILENCE_LIMIT: TurnDecision.Outcome.ValueType  # 8
+    """Final: after a turn kept open as not finished, the silence reached
+    <code>TurnDetectionOptions.incomplete_max_silence_seconds</code>.
+    """
+    OUTCOME_END_OF_SPEECH: TurnDecision.Outcome.ValueType  # 9
+    """Final: the voice activity detection found the end of speech (<code>min_duration_off</code> of silence) and no
+    turn detector was asked: there is no turn detection on the stream (<code>turn_detector</code> is
+    <code>TURN_DETECTOR_UNSPECIFIED</code>), or the audio after the last partial window was too short or too
+    quiet to judge.
+    """
+    OUTCOME_MAX_UTTERANCE_DURATION: TurnDecision.Outcome.ValueType  # 10
+    """Final: the utterance reached the server's maximum utterance duration."""
+    OUTCOME_END_OF_STREAM: TurnDecision.Outcome.ValueType  # 11
+    """Final: the stream ended during the utterance."""
+
+    class _TurnDetector:
+        ValueType = _typing.NewType("ValueType", _builtins.int)
+        V: _TypeAlias = ValueType  # noqa: Y015
+
+    class _TurnDetectorEnumTypeWrapper(_enum_type_wrapper._EnumTypeWrapper[TurnDecision._TurnDetector.ValueType], _builtins.type):
+        DESCRIPTOR: _descriptor.EnumDescriptor
+        TURN_DETECTOR_UNSPECIFIED: TurnDecision._TurnDetector.ValueType  # 0
+        """No turn detection on this stream."""
+        TURN_DETECTOR_CHAT_LLM: TurnDecision._TurnDetector.ValueType  # 1
+        """<code>TurnDetectionOptions.turn_detection_chat_llm_options</code>"""
+        TURN_DETECTOR_END_OF_UTTERANCE_LLM: TurnDecision._TurnDetector.ValueType  # 2
+        """<code>TurnDetectionOptions.turn_detection_end_of_utterance_llm_options</code>"""
+        TURN_DETECTOR_ONDEWO_DE: TurnDecision._TurnDetector.ValueType  # 3
+        """<code>TurnDetectionOptions.turn_detection_ondewo_de_options</code>"""
+        TURN_DETECTOR_ONDEWO_DE_FUSION: TurnDecision._TurnDetector.ValueType  # 4
+        """<code>TurnDetectionOptions.turn_detection_ondewo_de_fusion_options</code>"""
+        TURN_DETECTOR_PIPECAT_SMART_TURN: TurnDecision._TurnDetector.ValueType  # 5
+        """<code>TurnDetectionOptions.turn_detection_pipecat_smart_turn_options</code>"""
+
+    class TurnDetector(_TurnDetector, metaclass=_TurnDetectorEnumTypeWrapper):
+        """The turn detector of the stream (the variant of <code>TurnDetectionOptions.oneof_turn_detector</code> in use)."""
+
+    TURN_DETECTOR_UNSPECIFIED: TurnDecision.TurnDetector.ValueType  # 0
+    """No turn detection on this stream."""
+    TURN_DETECTOR_CHAT_LLM: TurnDecision.TurnDetector.ValueType  # 1
+    """<code>TurnDetectionOptions.turn_detection_chat_llm_options</code>"""
+    TURN_DETECTOR_END_OF_UTTERANCE_LLM: TurnDecision.TurnDetector.ValueType  # 2
+    """<code>TurnDetectionOptions.turn_detection_end_of_utterance_llm_options</code>"""
+    TURN_DETECTOR_ONDEWO_DE: TurnDecision.TurnDetector.ValueType  # 3
+    """<code>TurnDetectionOptions.turn_detection_ondewo_de_options</code>"""
+    TURN_DETECTOR_ONDEWO_DE_FUSION: TurnDecision.TurnDetector.ValueType  # 4
+    """<code>TurnDetectionOptions.turn_detection_ondewo_de_fusion_options</code>"""
+    TURN_DETECTOR_PIPECAT_SMART_TURN: TurnDecision.TurnDetector.ValueType  # 5
+    """<code>TurnDetectionOptions.turn_detection_pipecat_smart_turn_options</code>"""
+
+    OUTCOME_FIELD_NUMBER: _builtins.int
+    TURN_DETECTOR_FIELD_NUMBER: _builtins.int
+    END_OF_TURN_PROBABILITY_FIELD_NUMBER: _builtins.int
+    END_OF_TURN_PROBABILITY_THRESHOLD_FIELD_NUMBER: _builtins.int
+    SILENCE_SECONDS_FIELD_NUMBER: _builtins.int
+    outcome: Global___TurnDecision.Outcome.ValueType
+    """What the server decided."""
+    turn_detector: Global___TurnDecision.TurnDetector.ValueType
+    """The turn detector of the stream, also on outcomes it did not decide (e.g. <code>OUTCOME_SILENCE_LIMIT</code>)."""
+    end_of_turn_probability: _builtins.float
+    """The end-of-turn probability the turn detector gave on this chunk, 0 - 1. Unset when it gave none on this chunk:
+    a chat LLM answers only yes or no, and <code>OUTCOME_NO_VERDICT</code>, <code>OUTCOME_DICTATION_GUARD</code> and
+    a final the detector was not asked for carry none.
+    """
+    end_of_turn_probability_threshold: _builtins.float
+    """The threshold <code>end_of_turn_probability</code> was compared with. Set exactly when the probability is."""
+    silence_seconds: _builtins.float
+    """Seconds from the end of the caller's speech, as the voice activity detection placed it, to the end of this
+    chunk. 0 while the caller is still speaking (e.g. <code>OUTCOME_MAX_UTTERANCE_DURATION</code>).
+    """
+    def __init__(
+        self,
+        *,
+        outcome: Global___TurnDecision.Outcome.ValueType = ...,
+        turn_detector: Global___TurnDecision.TurnDetector.ValueType = ...,
+        end_of_turn_probability: _builtins.float | None = ...,
+        end_of_turn_probability_threshold: _builtins.float | None = ...,
+        silence_seconds: _builtins.float = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _typing.Literal["_end_of_turn_probability", b"_end_of_turn_probability", "_end_of_turn_probability_threshold", b"_end_of_turn_probability_threshold", "end_of_turn_probability", b"end_of_turn_probability", "end_of_turn_probability_threshold", b"end_of_turn_probability_threshold"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["_end_of_turn_probability", b"_end_of_turn_probability", "_end_of_turn_probability_threshold", b"_end_of_turn_probability_threshold", "end_of_turn_probability", b"end_of_turn_probability", "end_of_turn_probability_threshold", b"end_of_turn_probability_threshold", "outcome", b"outcome", "silence_seconds", b"silence_seconds", "turn_detector", b"turn_detector"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    _WhichOneofReturnType__end_of_turn_probability: _TypeAlias = _typing.Literal["end_of_turn_probability"]  # noqa: Y015
+    _WhichOneofArgType__end_of_turn_probability: _TypeAlias = _typing.Literal["_end_of_turn_probability", b"_end_of_turn_probability"]  # noqa: Y015
+    _WhichOneofReturnType__end_of_turn_probability_threshold: _TypeAlias = _typing.Literal["end_of_turn_probability_threshold"]  # noqa: Y015
+    _WhichOneofArgType__end_of_turn_probability_threshold: _TypeAlias = _typing.Literal["_end_of_turn_probability_threshold", b"_end_of_turn_probability_threshold"]  # noqa: Y015
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__end_of_turn_probability) -> _WhichOneofReturnType__end_of_turn_probability | None: ...
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__end_of_turn_probability_threshold) -> _WhichOneofReturnType__end_of_turn_probability_threshold | None: ...
+
+Global___TurnDecision: _TypeAlias = TurnDecision  # noqa: Y015
+
+@_typing.final
 class TranscribeFileRequest(_message.Message):
     """///////////////////
     TRANSCRIBE FILE //
     ///////////////////
 
-    <p>A request to transcribe an audio file</p>
+    A request to transcribe an audio file
     """
 
     DESCRIPTOR: _descriptor.Descriptor
@@ -1195,13 +1467,14 @@ Global___TranscribeFileRequest: _TypeAlias = TranscribeFileRequest  # noqa: Y015
 
 @_typing.final
 class TranscribeFileResponse(_message.Message):
-    """<p>The response message for a transcribe file request</p>"""
+    """The response message for a transcribe file request"""
 
     DESCRIPTOR: _descriptor.Descriptor
 
     TRANSCRIPTIONS_FIELD_NUMBER: _builtins.int
     TIME_FIELD_NUMBER: _builtins.int
     AUDIO_UUID_FIELD_NUMBER: _builtins.int
+    PROCESSING_METRICS_FIELD_NUMBER: _builtins.int
     time: _builtins.float
     """The time the transcription took"""
     audio_uuid: _builtins.str
@@ -1210,20 +1483,171 @@ class TranscribeFileResponse(_message.Message):
     def transcriptions(self) -> _containers.RepeatedCompositeFieldContainer[Global___Transcription]:
         """List of transcriptions with confidence level"""
 
+    @_builtins.property
+    def processing_metrics(self) -> Global___ProcessingMetrics:
+        """What the server's processing steps measured and decided for this file: every step of the request. Sent only
+        when the request set <code>TranscriptionReturnOptions.return_processing_metrics</code>; unset otherwise.
+        """
+
     def __init__(
         self,
         *,
         transcriptions: _abc.Iterable[Global___Transcription] | None = ...,
         time: _builtins.float = ...,
         audio_uuid: _builtins.str = ...,
+        processing_metrics: Global___ProcessingMetrics | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["processing_metrics", b"processing_metrics"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["audio_uuid", b"audio_uuid", "time", b"time", "transcriptions", b"transcriptions"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["audio_uuid", b"audio_uuid", "processing_metrics", b"processing_metrics", "time", b"time", "transcriptions", b"transcriptions"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
 Global___TranscribeFileResponse: _TypeAlias = TranscribeFileResponse  # noqa: Y015
+
+@_typing.final
+class ProcessingMetrics(_message.Message):
+    """///////////////////////
+    PROCESSING METRICS  //
+    ///////////////////////
+
+    ProcessingMetrics are the measurements and decisions of the server's processing steps for one response (<code>TranscribeStreamResponse.processing_metrics</code>, <code>TranscribeFileResponse.processing_metrics</code>), requested with <code>TranscriptionReturnOptions.return_processing_metrics</code>. Each step is one call of one component, in the order the server ran them. The server collects them with timers only, at no extra model call.
+    """
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    STEPS_FIELD_NUMBER: _builtins.int
+    DROPPED_STEPS_FIELD_NUMBER: _builtins.int
+    AUDIO_RECEIVED_SECONDS_FIELD_NUMBER: _builtins.int
+    ELAPSED_SECONDS_FIELD_NUMBER: _builtins.int
+    dropped_steps: _builtins.int
+    """Steps recorded but not sent, because the steps of one utterance exceeded the server's cap (the oldest ones are
+    dropped first, e.g. voice activity searches of a long silence). 0 normally.
+    """
+    audio_received_seconds: _builtins.float
+    """Seconds of audio the server had received when it built this response (TranscribeFile: the file's duration)."""
+    elapsed_seconds: _builtins.float
+    """Seconds since the request started (the stream's first request, or the file request) when the server built
+    this response. For a client that streams in real time, <code>elapsed_seconds - audio_received_seconds</code> is
+    how far the server lags behind the audio.
+    """
+    @_builtins.property
+    def steps(self) -> _containers.RepeatedCompositeFieldContainer[Global___ProcessingStep]:
+        """The steps, in the order they started. Which steps a response carries: see the field that holds this message."""
+
+    def __init__(
+        self,
+        *,
+        steps: _abc.Iterable[Global___ProcessingStep] | None = ...,
+        dropped_steps: _builtins.int = ...,
+        audio_received_seconds: _builtins.float = ...,
+        elapsed_seconds: _builtins.float = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["audio_received_seconds", b"audio_received_seconds", "dropped_steps", b"dropped_steps", "elapsed_seconds", b"elapsed_seconds", "steps", b"steps"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___ProcessingMetrics: _TypeAlias = ProcessingMetrics  # noqa: Y015
+
+@_typing.final
+class ProcessingStep(_message.Message):
+    """ProcessingStep is one call of one processing component of the server: what it took, what it scored and what it decided. The component and step names and the decision values are listed in the ondewo-s2t documentation (<code>docs/PROCESSING_METRICS.md</code>); a newer server may add names, so a client must accept unknown ones."""
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    @_typing.final
+    class DetailsEntry(_message.Message):
+        DESCRIPTOR: _descriptor.Descriptor
+
+        KEY_FIELD_NUMBER: _builtins.int
+        VALUE_FIELD_NUMBER: _builtins.int
+        key: _builtins.str
+        value: _builtins.str
+        def __init__(
+            self,
+            *,
+            key: _builtins.str = ...,
+            value: _builtins.str = ...,
+        ) -> None: ...
+        _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+        def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+        _ClearFieldArgType: _TypeAlias = _typing.Literal["key", b"key", "value", b"value"]  # noqa: Y015
+        def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+        def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+    COMPONENT_FIELD_NUMBER: _builtins.int
+    STEP_FIELD_NUMBER: _builtins.int
+    STREAM_TIME_SECONDS_FIELD_NUMBER: _builtins.int
+    START_SECONDS_FIELD_NUMBER: _builtins.int
+    DURATION_MS_FIELD_NUMBER: _builtins.int
+    SCORE_FIELD_NUMBER: _builtins.int
+    THRESHOLD_FIELD_NUMBER: _builtins.int
+    DECISION_FIELD_NUMBER: _builtins.int
+    DETAILS_FIELD_NUMBER: _builtins.int
+    component: _builtins.str
+    """The component, e.g. <code>preprocessing</code>, <code>vad</code>, <code>acoustic_model</code>,
+    <code>word_timing</code>, <code>turn_detection</code>, <code>target_speaker_detection</code>,
+    <code>postprocessing</code>, <code>utterance</code>, <code>response</code>.
+    """
+    step: _builtins.str
+    """The step within the component, e.g. <code>end_search</code> of <code>vad</code>, <code>partial</code> or
+    <code>final</code> of <code>acoustic_model</code>, <code>verdict</code> of <code>turn_detection</code>.
+    """
+    stream_time_seconds: _builtins.float
+    """Seconds of audio of the stream the server had processed when the step ran (the end of the newest processed
+    chunk; TranscribeFile: the file's duration).
+    """
+    start_seconds: _builtins.float
+    """When the step started, in seconds since the request started."""
+    duration_ms: _builtins.float
+    """How long the step took, in milliseconds (wall clock, including waiting for a remote model)."""
+    score: _builtins.float
+    """The component's score where it has one: the end-of-turn probability of a turn detector, the speaker
+    similarity of target speaker detection, the confidence of an acoustic model that returns one. Unset otherwise.
+    """
+    threshold: _builtins.float
+    """The threshold the score was compared with, where the decision is a threshold on the score. Unset otherwise."""
+    decision: _builtins.str
+    """What the step decided, e.g. <code>found</code> / <code>not_found</code> (voice activity detection),
+    <code>finished</code> / <code>not_finished</code> (turn detection), <code>accepted</code> /
+    <code>rejected</code> (target speaker detection), <code>changed</code> / <code>unchanged</code>
+    (post-processing). Empty for a step that only measures.
+    """
+    @_builtins.property
+    def details(self) -> _containers.ScalarMap[_builtins.str, _builtins.str]:
+        """Further measurements of the step as text, e.g. <code>audio_seconds</code>, <code>model</code>,
+        <code>boundary_seconds</code>. Never the transcription or any other content of the caller's speech.
+        """
+
+    def __init__(
+        self,
+        *,
+        component: _builtins.str = ...,
+        step: _builtins.str = ...,
+        stream_time_seconds: _builtins.float = ...,
+        start_seconds: _builtins.float = ...,
+        duration_ms: _builtins.float = ...,
+        score: _builtins.float | None = ...,
+        threshold: _builtins.float | None = ...,
+        decision: _builtins.str = ...,
+        details: _abc.Mapping[_builtins.str, _builtins.str] | None = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _typing.Literal["_score", b"_score", "_threshold", b"_threshold", "score", b"score", "threshold", b"threshold"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["_score", b"_score", "_threshold", b"_threshold", "component", b"component", "decision", b"decision", "details", b"details", "duration_ms", b"duration_ms", "score", b"score", "start_seconds", b"start_seconds", "step", b"step", "stream_time_seconds", b"stream_time_seconds", "threshold", b"threshold"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    _WhichOneofReturnType__score: _TypeAlias = _typing.Literal["score"]  # noqa: Y015
+    _WhichOneofArgType__score: _TypeAlias = _typing.Literal["_score", b"_score"]  # noqa: Y015
+    _WhichOneofReturnType__threshold: _TypeAlias = _typing.Literal["threshold"]  # noqa: Y015
+    _WhichOneofArgType__threshold: _TypeAlias = _typing.Literal["_threshold", b"_threshold"]  # noqa: Y015
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__score) -> _WhichOneofReturnType__score | None: ...
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__threshold) -> _WhichOneofReturnType__threshold | None: ...
+
+Global___ProcessingStep: _TypeAlias = ProcessingStep  # noqa: Y015
 
 @_typing.final
 class S2tPipelineId(_message.Message):
@@ -1231,7 +1655,7 @@ class S2tPipelineId(_message.Message):
     GET S2T PIPELINE //
     ////////////////////
 
-    <p>The pipeline id for a specific pipeline configuration</p>
+    The pipeline id for a specific pipeline configuration
     """
 
     DESCRIPTOR: _descriptor.Descriptor
@@ -1258,7 +1682,7 @@ class ListS2tPipelinesRequest(_message.Message):
     LIST S2T PIPELINES //
     //////////////////////
 
-    <p>Request to list all speech-to-text pipelines. Optionally also filter criteria can be set</p>
+    Request to list all speech-to-text pipelines. Optionally also filter criteria can be set
     """
 
     DESCRIPTOR: _descriptor.Descriptor
@@ -1301,7 +1725,7 @@ Global___ListS2tPipelinesRequest: _TypeAlias = ListS2tPipelinesRequest  # noqa: 
 
 @_typing.final
 class ListS2tPipelinesResponse(_message.Message):
-    """<p>ListS2tPipelinesResponse is used to return a list of all speech-to-text pipelines.</p>"""
+    """ListS2tPipelinesResponse is used to return a list of all speech-to-text pipelines."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -1332,7 +1756,7 @@ class ListS2tLanguagesRequest(_message.Message):
     LIST S2T LANGUAGES //
     //////////////////////
 
-    <p>ListS2tLanguagesRequest is used to request a list of available languages. Optionally, filters can be set.</p>
+    ListS2tLanguagesRequest is used to request a list of available languages. Optionally, filters can be set.
     """
 
     DESCRIPTOR: _descriptor.Descriptor
@@ -1365,7 +1789,7 @@ Global___ListS2tLanguagesRequest: _TypeAlias = ListS2tLanguagesRequest  # noqa: 
 
 @_typing.final
 class ListS2tLanguagesResponse(_message.Message):
-    """<p>Response message to list available languages</p>"""
+    """Response message to list available languages"""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -1393,7 +1817,7 @@ class ListS2tDomainsRequest(_message.Message):
     LIST S2T DOMAINS //
     ////////////////////
 
-    <p>Request message to list available domains. Optionally also filters can be set.</p>
+    Request message to list available domains. Optionally also filters can be set.
     """
 
     DESCRIPTOR: _descriptor.Descriptor
@@ -1424,7 +1848,7 @@ Global___ListS2tDomainsRequest: _TypeAlias = ListS2tDomainsRequest  # noqa: Y015
 
 @_typing.final
 class ListS2tDomainsResponse(_message.Message):
-    """<p>Response message to list available domains</p>"""
+    """Response message to list available domains"""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -1452,7 +1876,7 @@ class S2tGetServiceInfoResponse(_message.Message):
     GET SERVICE INFO //
     ////////////////////
 
-    <p>S2tGetServiceInfoResponse is used to return version information about the speech-to-text service.</p>
+    S2tGetServiceInfoResponse is used to return version information about the speech-to-text service.
     """
 
     DESCRIPTOR: _descriptor.Descriptor
@@ -1479,7 +1903,7 @@ class Speech2TextConfig(_message.Message):
     SPEECH-2-TEXT PIPELINE CONFIG //
     /////////////////////////////////
 
-    <p>Speech2TextConfig is a configuration message for the speech-to-text pipeline</p>
+    Speech2TextConfig is a configuration message for the speech-to-text pipeline
     """
 
     DESCRIPTOR: _descriptor.Descriptor
@@ -1542,7 +1966,7 @@ Global___Speech2TextConfig: _TypeAlias = Speech2TextConfig  # noqa: Y015
 
 @_typing.final
 class S2tDescription(_message.Message):
-    """<p>S2tDescription contains descriptive information about the speech-to-text pipeline.</p>"""
+    """S2tDescription contains descriptive information about the speech-to-text pipeline."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -1576,7 +2000,7 @@ Global___S2tDescription: _TypeAlias = S2tDescription  # noqa: Y015
 
 @_typing.final
 class S2tInference(_message.Message):
-    """<p>S2tInference contains information about inference models used in the speech-to-text pipeline.</p>"""
+    """S2tInference contains information about inference models used in the speech-to-text pipeline."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -1610,7 +2034,7 @@ Global___S2tInference: _TypeAlias = S2tInference  # noqa: Y015
 
 @_typing.final
 class AcousticModels(_message.Message):
-    """<p>AcousticModels contains information about different types of acoustic models.</p>"""
+    """AcousticModels contains information about different types of acoustic models."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -1624,6 +2048,7 @@ class AcousticModels(_message.Message):
     S2T_CLOUD_SERVICE_GOOGLE_FIELD_NUMBER: _builtins.int
     S2T_CLOUD_SERVICE_MICROSOFT_FIELD_NUMBER: _builtins.int
     PARAKEET_FIELD_NUMBER: _builtins.int
+    NEMOTRON_STREAMING_FIELD_NUMBER: _builtins.int
     type: _builtins.str
     """Type of the acoustic model."""
     @_builtins.property
@@ -1662,6 +2087,12 @@ class AcousticModels(_message.Message):
     def parakeet(self) -> Global___Parakeet:
         """Configuration for the Parakeet model."""
 
+    @_builtins.property
+    def nemotron_streaming(self) -> Global___NemotronStreaming:
+        """Configuration for native cache-aware streaming of nemotron-3.5-asr-streaming (acoustic model type
+        <code>nemotron_streaming</code>). Set only on a pipeline of that type; unset on every other pipeline.
+        """
+
     def __init__(
         self,
         *,
@@ -1675,10 +2106,11 @@ class AcousticModels(_message.Message):
         s2t_cloud_service_google: Global___S2tCloudServiceGoogle | None = ...,
         s2t_cloud_service_microsoft: Global___S2tCloudServiceMicrosoft | None = ...,
         parakeet: Global___Parakeet | None = ...,
+        nemotron_streaming: Global___NemotronStreaming | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _typing.Literal["parakeet", b"parakeet", "s2t_cloud_service_amazon", b"s2t_cloud_service_amazon", "s2t_cloud_service_deepgram", b"s2t_cloud_service_deepgram", "s2t_cloud_service_google", b"s2t_cloud_service_google", "s2t_cloud_service_microsoft", b"s2t_cloud_service_microsoft", "wav2vec", b"wav2vec", "wav2vec_triton", b"wav2vec_triton", "whisper", b"whisper", "whisper_triton", b"whisper_triton"]  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["nemotron_streaming", b"nemotron_streaming", "parakeet", b"parakeet", "s2t_cloud_service_amazon", b"s2t_cloud_service_amazon", "s2t_cloud_service_deepgram", b"s2t_cloud_service_deepgram", "s2t_cloud_service_google", b"s2t_cloud_service_google", "s2t_cloud_service_microsoft", b"s2t_cloud_service_microsoft", "wav2vec", b"wav2vec", "wav2vec_triton", b"wav2vec_triton", "whisper", b"whisper", "whisper_triton", b"whisper_triton"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["parakeet", b"parakeet", "s2t_cloud_service_amazon", b"s2t_cloud_service_amazon", "s2t_cloud_service_deepgram", b"s2t_cloud_service_deepgram", "s2t_cloud_service_google", b"s2t_cloud_service_google", "s2t_cloud_service_microsoft", b"s2t_cloud_service_microsoft", "type", b"type", "wav2vec", b"wav2vec", "wav2vec_triton", b"wav2vec_triton", "whisper", b"whisper", "whisper_triton", b"whisper_triton"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["nemotron_streaming", b"nemotron_streaming", "parakeet", b"parakeet", "s2t_cloud_service_amazon", b"s2t_cloud_service_amazon", "s2t_cloud_service_deepgram", b"s2t_cloud_service_deepgram", "s2t_cloud_service_google", b"s2t_cloud_service_google", "s2t_cloud_service_microsoft", b"s2t_cloud_service_microsoft", "type", b"type", "wav2vec", b"wav2vec", "wav2vec_triton", b"wav2vec_triton", "whisper", b"whisper", "whisper_triton", b"whisper_triton"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
@@ -1686,7 +2118,7 @@ Global___AcousticModels: _TypeAlias = AcousticModels  # noqa: Y015
 
 @_typing.final
 class S2tCloudServiceAmazon(_message.Message):
-    """<p>S2tCloudServiceAmazon message contains settings for the Amazon web service Cloud service inference.</p>"""
+    """S2tCloudServiceAmazon message contains settings for the Amazon web service Cloud service inference."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -1743,7 +2175,7 @@ Global___S2tCloudServiceAmazon: _TypeAlias = S2tCloudServiceAmazon  # noqa: Y015
 
 @_typing.final
 class S2tCloudServiceDeepgram(_message.Message):
-    """<p>S2tCloudServiceDeepgram message contains settings for the Deepgram Cloud service inference.</p>"""
+    """S2tCloudServiceDeepgram message contains settings for the Deepgram Cloud service inference."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -1804,7 +2236,7 @@ Global___S2tCloudServiceDeepgram: _TypeAlias = S2tCloudServiceDeepgram  # noqa: 
 
 @_typing.final
 class S2tCloudServiceGoogle(_message.Message):
-    """<p>S2tCloudServiceGoogle message contains settings for the Google Cloud service inference.</p>"""
+    """S2tCloudServiceGoogle message contains settings for the Google Cloud service inference."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -1865,7 +2297,7 @@ Global___S2tCloudServiceGoogle: _TypeAlias = S2tCloudServiceGoogle  # noqa: Y015
 
 @_typing.final
 class S2tCloudServiceMicrosoft(_message.Message):
-    """<p>S2tCloudServiceMicrosoft message contains settings for the Microsoft Azure Cloud service inference.</p>"""
+    """S2tCloudServiceMicrosoft message contains settings for the Microsoft Azure Cloud service inference."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -1901,7 +2333,7 @@ Global___S2tCloudServiceMicrosoft: _TypeAlias = S2tCloudServiceMicrosoft  # noqa
 
 @_typing.final
 class Whisper(_message.Message):
-    """<p>Whisper contains information about the Whisper model.</p>"""
+    """Whisper contains information about the Whisper model."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -1935,7 +2367,7 @@ Global___Whisper: _TypeAlias = Whisper  # noqa: Y015
 
 @_typing.final
 class WhisperTriton(_message.Message):
-    """<p>WhisperTriton contains information about the Whisper model using Triton.</p>"""
+    """WhisperTriton contains information about the Whisper model using Triton."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -1985,7 +2417,7 @@ Global___WhisperTriton: _TypeAlias = WhisperTriton  # noqa: Y015
 
 @_typing.final
 class Wav2Vec(_message.Message):
-    """<p>Wav2Vec contains information about the Wav2Vec model.</p>"""
+    """Wav2Vec contains information about the Wav2Vec model."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -2011,7 +2443,7 @@ Global___Wav2Vec: _TypeAlias = Wav2Vec  # noqa: Y015
 
 @_typing.final
 class Wav2VecTriton(_message.Message):
-    """<p>Wav2VecTriton contains information about the Wav2Vec model using Triton.</p>"""
+    """Wav2VecTriton contains information about the Wav2Vec model using Triton."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -2053,7 +2485,7 @@ Global___Wav2VecTriton: _TypeAlias = Wav2VecTriton  # noqa: Y015
 
 @_typing.final
 class Parakeet(_message.Message):
-    """<p>Parakeet contains information about the Parakeet model.</p>"""
+    """Parakeet contains information about the Parakeet model."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -2090,8 +2522,127 @@ class Parakeet(_message.Message):
 Global___Parakeet: _TypeAlias = Parakeet  # noqa: Y015
 
 @_typing.final
+class NemotronStreaming(_message.Message):
+    """NemotronStreaming contains the configuration of native cache-aware streaming of nemotron-3.5-asr-streaming on Triton (acoustic model type <code>nemotron_streaming</code>): a stream keeps one Triton sequence per utterance open on the streaming model and sends every audio chunk to it once, instead of re-transcribing the growing utterance. The offline model serves everything else: the fallback when a sequence fails, the word timings of a final, and the non-streaming endpoints. Both models must be served by the same Triton inference server."""
+
+    DESCRIPTOR: _descriptor.Descriptor
+
+    TRITON_MODEL_NAME_FIELD_NUMBER: _builtins.int
+    TRITON_MODEL_VERSION_FIELD_NUMBER: _builtins.int
+    OFFLINE_TRITON_MODEL_NAME_FIELD_NUMBER: _builtins.int
+    OFFLINE_TRITON_MODEL_VERSION_FIELD_NUMBER: _builtins.int
+    CHECK_STATUS_TIMEOUT_FIELD_NUMBER: _builtins.int
+    TRITON_SERVER_HOST_FIELD_NUMBER: _builtins.int
+    TRITON_SERVER_PORT_FIELD_NUMBER: _builtins.int
+    LANGUAGE_FIELD_NUMBER: _builtins.int
+    LOOKAHEAD_FIELD_NUMBER: _builtins.int
+    WORD_TIMING_FIELD_NUMBER: _builtins.int
+    FINAL_FROM_OFFLINE_FIELD_NUMBER: _builtins.int
+    APPLY_TRANSCRIBE_NOT_FINAL_PERIOD_FIELD_NUMBER: _builtins.int
+    REQUEST_TIMEOUT_SECONDS_FIELD_NUMBER: _builtins.int
+    triton_model_name: _builtins.str
+    """Name of the Triton streaming model (sequence batcher; inputs <code>audio_chunk</code>, <code>language</code>,
+    <code>lookahead</code>, output <code>transcription</code>: the whole text of the sequence so far, and
+    optionally <code>detected_language</code>).
+    """
+    triton_model_version: _builtins.str
+    """Version of the Triton streaming model. Unset: &quot;1&quot;."""
+    offline_triton_model_name: _builtins.str
+    """Name of the Triton offline model, with the input and output contract of the Parakeet model."""
+    offline_triton_model_version: _builtins.str
+    """Version of the Triton offline model. Unset: &quot;1&quot;."""
+    check_status_timeout: _builtins.int
+    """Timeout in seconds for checking the status of both models at start-up. Unset: 2."""
+    triton_server_host: _builtins.str
+    """Host name of the triton inference server that serves both models"""
+    triton_server_port: _builtins.int
+    """Port number of the triton inference server that serves both models. Unset: 8001."""
+    language: _builtins.str
+    """Language prompt sent at the start of each sequence: a locale of the model (BCP-47, e.g. &apos;de-DE&apos;)
+    or &apos;auto&apos;. Unset: &apos;de-DE&apos;. A request overrides it with
+    <code>TranscribeRequestConfig.language</code>.
+    """
+    lookahead: _builtins.int
+    """Right context of the streaming model in 80 ms frames (0, 1, 3, 6 or 13; chunks of 80, 160, 320, 560 or
+    1120 ms), sent at the start of each sequence. Unset: the default of the model. A request overrides it with
+    <code>TranscribeRequestConfig.acoustic_model_lookahead</code>.
+    """
+    word_timing: _builtins.str
+    """Where the word timings of a final come from: &apos;offline&apos; (one offline transcription of the utterance,
+    run concurrently with the end of the sequence, only when the client asks for word timings) or
+    &apos;none&apos; (no word timings). Unset: &apos;offline&apos;.
+    """
+    final_from_offline: _builtins.bool
+    """Take the text of every final from the offline transcription too (one offline call per final, whether or not
+    word timings are asked for). Defaults to false: the final is the text of the streaming model.
+    """
+    apply_transcribe_not_final_period: _builtins.bool
+    """Emit a non-final transcription at most once per <code>transcribe_not_final_period_seconds</code> of audio.
+    Defaults to false: a non-final transcription after every processed audio chunk whose text changed.
+    """
+    request_timeout_seconds: _builtins.float
+    """Client timeout in seconds of one request to the streaming model; a timeout counts as a failure of the
+    sequence (fallback to the offline model). Must be positive. Unset: 10.
+    """
+    def __init__(
+        self,
+        *,
+        triton_model_name: _builtins.str = ...,
+        triton_model_version: _builtins.str | None = ...,
+        offline_triton_model_name: _builtins.str = ...,
+        offline_triton_model_version: _builtins.str | None = ...,
+        check_status_timeout: _builtins.int | None = ...,
+        triton_server_host: _builtins.str = ...,
+        triton_server_port: _builtins.int | None = ...,
+        language: _builtins.str | None = ...,
+        lookahead: _builtins.int | None = ...,
+        word_timing: _builtins.str | None = ...,
+        final_from_offline: _builtins.bool = ...,
+        apply_transcribe_not_final_period: _builtins.bool = ...,
+        request_timeout_seconds: _builtins.float | None = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _typing.Literal["_check_status_timeout", b"_check_status_timeout", "_language", b"_language", "_lookahead", b"_lookahead", "_offline_triton_model_version", b"_offline_triton_model_version", "_request_timeout_seconds", b"_request_timeout_seconds", "_triton_model_version", b"_triton_model_version", "_triton_server_port", b"_triton_server_port", "_word_timing", b"_word_timing", "check_status_timeout", b"check_status_timeout", "language", b"language", "lookahead", b"lookahead", "offline_triton_model_version", b"offline_triton_model_version", "request_timeout_seconds", b"request_timeout_seconds", "triton_model_version", b"triton_model_version", "triton_server_port", b"triton_server_port", "word_timing", b"word_timing"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["_check_status_timeout", b"_check_status_timeout", "_language", b"_language", "_lookahead", b"_lookahead", "_offline_triton_model_version", b"_offline_triton_model_version", "_request_timeout_seconds", b"_request_timeout_seconds", "_triton_model_version", b"_triton_model_version", "_triton_server_port", b"_triton_server_port", "_word_timing", b"_word_timing", "apply_transcribe_not_final_period", b"apply_transcribe_not_final_period", "check_status_timeout", b"check_status_timeout", "final_from_offline", b"final_from_offline", "language", b"language", "lookahead", b"lookahead", "offline_triton_model_name", b"offline_triton_model_name", "offline_triton_model_version", b"offline_triton_model_version", "request_timeout_seconds", b"request_timeout_seconds", "triton_model_name", b"triton_model_name", "triton_model_version", b"triton_model_version", "triton_server_host", b"triton_server_host", "triton_server_port", b"triton_server_port", "word_timing", b"word_timing"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    _WhichOneofReturnType__check_status_timeout: _TypeAlias = _typing.Literal["check_status_timeout"]  # noqa: Y015
+    _WhichOneofArgType__check_status_timeout: _TypeAlias = _typing.Literal["_check_status_timeout", b"_check_status_timeout"]  # noqa: Y015
+    _WhichOneofReturnType__language: _TypeAlias = _typing.Literal["language"]  # noqa: Y015
+    _WhichOneofArgType__language: _TypeAlias = _typing.Literal["_language", b"_language"]  # noqa: Y015
+    _WhichOneofReturnType__lookahead: _TypeAlias = _typing.Literal["lookahead"]  # noqa: Y015
+    _WhichOneofArgType__lookahead: _TypeAlias = _typing.Literal["_lookahead", b"_lookahead"]  # noqa: Y015
+    _WhichOneofReturnType__offline_triton_model_version: _TypeAlias = _typing.Literal["offline_triton_model_version"]  # noqa: Y015
+    _WhichOneofArgType__offline_triton_model_version: _TypeAlias = _typing.Literal["_offline_triton_model_version", b"_offline_triton_model_version"]  # noqa: Y015
+    _WhichOneofReturnType__request_timeout_seconds: _TypeAlias = _typing.Literal["request_timeout_seconds"]  # noqa: Y015
+    _WhichOneofArgType__request_timeout_seconds: _TypeAlias = _typing.Literal["_request_timeout_seconds", b"_request_timeout_seconds"]  # noqa: Y015
+    _WhichOneofReturnType__triton_model_version: _TypeAlias = _typing.Literal["triton_model_version"]  # noqa: Y015
+    _WhichOneofArgType__triton_model_version: _TypeAlias = _typing.Literal["_triton_model_version", b"_triton_model_version"]  # noqa: Y015
+    _WhichOneofReturnType__triton_server_port: _TypeAlias = _typing.Literal["triton_server_port"]  # noqa: Y015
+    _WhichOneofArgType__triton_server_port: _TypeAlias = _typing.Literal["_triton_server_port", b"_triton_server_port"]  # noqa: Y015
+    _WhichOneofReturnType__word_timing: _TypeAlias = _typing.Literal["word_timing"]  # noqa: Y015
+    _WhichOneofArgType__word_timing: _TypeAlias = _typing.Literal["_word_timing", b"_word_timing"]  # noqa: Y015
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__check_status_timeout) -> _WhichOneofReturnType__check_status_timeout | None: ...
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__language) -> _WhichOneofReturnType__language | None: ...
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__lookahead) -> _WhichOneofReturnType__lookahead | None: ...
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__offline_triton_model_version) -> _WhichOneofReturnType__offline_triton_model_version | None: ...
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__request_timeout_seconds) -> _WhichOneofReturnType__request_timeout_seconds | None: ...
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__triton_model_version) -> _WhichOneofReturnType__triton_model_version | None: ...
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__triton_server_port) -> _WhichOneofReturnType__triton_server_port | None: ...
+    @_typing.overload
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__word_timing) -> _WhichOneofReturnType__word_timing | None: ...
+
+Global___NemotronStreaming: _TypeAlias = NemotronStreaming  # noqa: Y015
+
+@_typing.final
 class PtFiles(_message.Message):
-    """<p>PtFiles contains information about PT files.</p>"""
+    """PtFiles contains information about PT files."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -2117,7 +2668,7 @@ Global___PtFiles: _TypeAlias = PtFiles  # noqa: Y015
 
 @_typing.final
 class CkptFile(_message.Message):
-    """<p>CkptFile contains information about checkpoint files.</p>"""
+    """CkptFile contains information about checkpoint files."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -2139,7 +2690,7 @@ Global___CkptFile: _TypeAlias = CkptFile  # noqa: Y015
 
 @_typing.final
 class LanguageModels(_message.Message):
-    """<p>LanguageModels contains information about language models.</p>"""
+    """LanguageModels contains information about language models."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -2177,7 +2728,7 @@ Global___LanguageModels: _TypeAlias = LanguageModels  # noqa: Y015
 
 @_typing.final
 class StreamingServer(_message.Message):
-    """<p>StreamingServer contains information about the streaming server.</p>"""
+    """StreamingServer contains information about the streaming server."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -2213,7 +2764,7 @@ Global___StreamingServer: _TypeAlias = StreamingServer  # noqa: Y015
 
 @_typing.final
 class StreamingSpeechRecognition(_message.Message):
-    """<p>StreamingSpeechRecognition contains information about streaming speech recognition settings.</p>"""
+    """StreamingSpeechRecognition contains information about streaming speech recognition settings."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -2278,14 +2829,9 @@ Global___StreamingSpeechRecognition: _TypeAlias = StreamingSpeechRecognition  # 
 
 @_typing.final
 class TurnDetectionOptions(_message.Message):
-    """<p>TurnDetectionOptions configures turn detection: deciding, at a pause of the caller, whether the caller has
-    finished the turn. Exactly one turn detector is chosen by <code>oneof_turn_detector</code>; the fields outside it
-    apply to every detector.</p>
-    <p>Precedence for every field: the request config's value
-    (<code>TranscribeRequestConfig.utterance_detection.turn_detection</code>), then the pipeline config's value
-    (<code>StreamingSpeechRecognition.turn_detection</code>), then the server's configured value. When the request
-    config chooses a different detector than the pipeline config, the request config's detector is used with only
-    its own fields: none of the pipeline config's detector fields carry over.</p>
+    """TurnDetectionOptions configures turn detection: deciding, at a pause of the caller, whether the caller has finished the turn. Exactly one turn detector is chosen by <code>oneof_turn_detector</code>; the fields outside it apply to every detector.
+
+    Precedence for every field: the request config's value (<code>TranscribeRequestConfig.utterance_detection.turn_detection</code>), then the pipeline config's value (<code>StreamingSpeechRecognition.turn_detection</code>), then the server's configured value. When the request config chooses a different detector than the pipeline config, the request config's detector is used with only its own fields: none of the pipeline config's detector fields carry over.
     """
 
     DESCRIPTOR: _descriptor.Descriptor
@@ -2452,9 +2998,7 @@ Global___TurnDetectionOptions: _TypeAlias = TurnDetectionOptions  # noqa: Y015
 
 @_typing.final
 class TurnDetectionChatLlmOptions(_message.Message):
-    """<p>TurnDetectionChatLlmOptions configures a chat LLM as the turn detector: the LLM is asked, with the prompts
-    below and the transcription of the turn, whether the caller has finished.</p>
-    """
+    """TurnDetectionChatLlmOptions configures a chat LLM as the turn detector: the LLM is asked, with the prompts below and the transcription of the turn, whether the caller has finished."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -2500,11 +3044,7 @@ Global___TurnDetectionChatLlmOptions: _TypeAlias = TurnDetectionChatLlmOptions  
 
 @_typing.final
 class TurnDetectionEndOfUtteranceLlmOptions(_message.Message):
-    """<p>TurnDetectionEndOfUtteranceLlmOptions configures an end-of-utterance LLM (LiveKit-shaped, e.g.
-    <code>livekit/turn-detector</code>) as the turn detector: the model scores the probability of the
-    end-of-utterance token after the turn's transcription and, when
-    <code>TurnDetectionOptions.turn_detection_conversation_context</code> is set, the turns before it.</p>
-    """
+    """TurnDetectionEndOfUtteranceLlmOptions configures an end-of-utterance LLM (LiveKit-shaped, e.g. <code>livekit/turn-detector</code>) as the turn detector: the model scores the probability of the end-of-utterance token after the turn's transcription and, when <code>TurnDetectionOptions.turn_detection_conversation_context</code> is set, the turns before it."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -2581,9 +3121,7 @@ Global___TurnDetectionEndOfUtteranceLlmOptions: _TypeAlias = TurnDetectionEndOfU
 
 @_typing.final
 class TurnDetectionOndewoDeOptions(_message.Message):
-    """<p>TurnDetectionOndewoDeOptions configures the ONDEWO German turn-detection model as the turn detector. It judges
-    the turn from its text and word timing and is served by vLLM.</p>
-    """
+    """TurnDetectionOndewoDeOptions configures the ONDEWO German turn-detection model as the turn detector. It judges the turn from its text and word timing and is served by vLLM."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -2626,10 +3164,7 @@ Global___TurnDetectionOndewoDeOptions: _TypeAlias = TurnDetectionOndewoDeOptions
 
 @_typing.final
 class TurnDetectionOndewoDeFusionOptions(_message.Message):
-    """<p>TurnDetectionOndewoDeFusionOptions configures the ONDEWO German fusion turn detector. It combines the ONDEWO
-    German text model on vLLM, acoustic heads on Triton and signals computed from the stream into one end-of-turn
-    probability. The Triton heads, the text model's served name and the weights file are server settings.</p>
-    """
+    """TurnDetectionOndewoDeFusionOptions configures the ONDEWO German fusion turn detector. It combines the ONDEWO German text model on vLLM, acoustic heads on Triton and signals computed from the stream into one end-of-turn probability. The Triton heads, the text model's served name and the weights file are server settings."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -2669,9 +3204,9 @@ Global___TurnDetectionOndewoDeFusionOptions: _TypeAlias = TurnDetectionOndewoDeF
 
 @_typing.final
 class TurnDetectionPipecatSmartTurnOptions(_message.Message):
-    """<p>TurnDetectionPipecatSmartTurnOptions configures pipecat Smart Turn v3.2 as the turn detector. It judges the
-    turn from the caller's audio alone and is served by Triton.</p>
-    <p>Model: <a href="https://github.com/pipecat-ai/smart-turn">pipecat Smart Turn</a></p>
+    """TurnDetectionPipecatSmartTurnOptions configures pipecat Smart Turn v3.2 as the turn detector. It judges the turn from the caller's audio alone and is served by Triton.
+
+    Model: <a href="https://github.com/pipecat-ai/smart-turn">pipecat Smart Turn</a>
     """
 
     DESCRIPTOR: _descriptor.Descriptor
@@ -2756,10 +3291,7 @@ Global___TurnDetectionPipecatSmartTurnOptions: _TypeAlias = TurnDetectionPipecat
 
 @_typing.final
 class TurnDetectionConversationContext(_message.Message):
-    """<p>TurnDetectionConversationContext carries the latest turns of the conversation for
-    <code>TurnDetectionEndOfUtteranceLlmOptions</code> (see
-    <code>TurnDetectionOptions.turn_detection_conversation_context</code>). No other detector reads it.</p>
-    """
+    """TurnDetectionConversationContext carries the latest turns of the conversation for <code>TurnDetectionEndOfUtteranceLlmOptions</code> (see <code>TurnDetectionOptions.turn_detection_conversation_context</code>). No other detector reads it."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -2785,9 +3317,7 @@ Global___TurnDetectionConversationContext: _TypeAlias = TurnDetectionConversatio
 
 @_typing.final
 class TurnDetectionContextTurn(_message.Message):
-    """<p>One turn of the conversation context of the turn detection, read only by
-    <code>TurnDetectionEndOfUtteranceLlmOptions</code>.</p>
-    """
+    """One turn of the conversation context of the turn detection, read only by <code>TurnDetectionEndOfUtteranceLlmOptions</code>."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -2807,7 +3337,7 @@ class TurnDetectionContextTurn(_message.Message):
         """
 
     class Role(_Role, metaclass=_RoleEnumTypeWrapper):
-        """<p>Who spoke the turn.</p>"""
+        """Who spoke the turn."""
 
     ROLE_UNSPECIFIED: TurnDetectionContextTurn.Role.ValueType  # 0
     """Unspecified role. The server ignores a turn without a role."""
@@ -2840,9 +3370,7 @@ Global___TurnDetectionContextTurn: _TypeAlias = TurnDetectionContextTurn  # noqa
 
 @_typing.final
 class TurnDetectionHoldBands(_message.Message):
-    """<p>TurnDetectionHoldBands carries the hold bands of <code>TurnDetectionEndOfUtteranceLlmOptions</code>. No other
-    detector reads them.</p>
-    """
+    """TurnDetectionHoldBands carries the hold bands of <code>TurnDetectionEndOfUtteranceLlmOptions</code>. No other detector reads them."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -2869,7 +3397,7 @@ Global___TurnDetectionHoldBands: _TypeAlias = TurnDetectionHoldBands  # noqa: Y0
 
 @_typing.final
 class TurnDetectionHoldBand(_message.Message):
-    """<p>One hold band of <code>TurnDetectionEndOfUtteranceLlmOptions</code>.</p>"""
+    """One hold band of <code>TurnDetectionEndOfUtteranceLlmOptions</code>."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -2897,7 +3425,7 @@ Global___TurnDetectionHoldBand: _TypeAlias = TurnDetectionHoldBand  # noqa: Y015
 
 @_typing.final
 class OpenaiLlmOptions(_message.Message):
-    """<p>Configuration options for OpenAI client chat completion requests used in turn detection and LLM post-processing.</p>"""
+    """Configuration options for OpenAI client chat completion requests used in turn detection and LLM post-processing."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -3296,7 +3824,7 @@ Global___OpenaiLlmOptions: _TypeAlias = OpenaiLlmOptions  # noqa: Y015
 
 @_typing.final
 class VoiceActivityDetection(_message.Message):
-    """<p>VoiceActivityDetection contains information about voice activity detection settings.</p>"""
+    """VoiceActivityDetection contains information about voice activity detection settings."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -3359,8 +3887,9 @@ Global___VoiceActivityDetection: _TypeAlias = VoiceActivityDetection  # noqa: Y0
 
 @_typing.final
 class Pyannote(_message.Message):
-    """<p>Pyannote contains configuration for the Pyannote voice activity detection model.</p>
-    <p>Library: <a href="https://github.com/pyannote/pyannote-audio/blob/develop/tutorials/voice_activity_detection.ipynb">pyannote-audio</a></p>
+    """Pyannote contains configuration for the Pyannote voice activity detection model.
+
+    Library: <a href="https://github.com/pyannote/pyannote-audio/blob/develop/tutorials/voice_activity_detection.ipynb">pyannote-audio</a>
     """
 
     DESCRIPTOR: _descriptor.Descriptor
@@ -3407,11 +3936,11 @@ Global___Pyannote: _TypeAlias = Pyannote  # noqa: Y015
 
 @_typing.final
 class Silero(_message.Message):
-    """<p>Silero contains configuration for the Silero voice activity detection model.</p>
-    <p>Unlike <code>Pyannote</code>, Silero is configured with its own parameters rather than
-    <code>(min_duration_on, min_duration_off)</code>. They carry exactly the meaning they have
-    upstream in <code>get_speech_timestamps</code> / <code>VADIterator</code>.</p>
-    <p>Library: <a href="https://github.com/snakers4/silero-vad">silero-vad</a></p>
+    """Silero contains configuration for the Silero voice activity detection model.
+
+    Unlike <code>Pyannote</code>, Silero is configured with its own parameters rather than <code>(min_duration_on, min_duration_off)</code>. They carry exactly the meaning they have upstream in <code>get_speech_timestamps</code> / <code>VADIterator</code>.
+
+    Library: <a href="https://github.com/snakers4/silero-vad">silero-vad</a>
     """
 
     DESCRIPTOR: _descriptor.Descriptor
@@ -3491,11 +4020,9 @@ Global___Silero: _TypeAlias = Silero  # noqa: Y015
 
 @_typing.final
 class WespeakerTsd(_message.Message):
-    """<p>WespeakerTsd contains configuration for the WeSpeaker target-speaker detection (TSD)
-    model. Given a reference speaker embedding, it decides whether a newly detected utterance
-    was spoken by the same person, so that speech from a different speaker (e.g. background
-    noise, crosstalk, or a barge-in) can be rejected.</p>
-    <p>Library: <a href="https://huggingface.co/pyannote/wespeaker-voxceleb-resnet34-LM">wespeaker-voxceleb-resnet34-LM</a></p>
+    """WespeakerTsd contains configuration for the WeSpeaker target-speaker detection (TSD) model. Given a reference speaker embedding, it decides whether a newly detected utterance was spoken by the same person, so that speech from a different speaker (e.g. background noise, crosstalk, or a barge-in) can be rejected.
+
+    Library: <a href="https://huggingface.co/pyannote/wespeaker-voxceleb-resnet34-LM">wespeaker-voxceleb-resnet34-LM</a>
     """
 
     DESCRIPTOR: _descriptor.Descriptor
@@ -3559,7 +4086,7 @@ Global___WespeakerTsd: _TypeAlias = WespeakerTsd  # noqa: Y015
 
 @_typing.final
 class PostProcessing(_message.Message):
-    """<p>PostProcessing contains the configuration for post-processing.</p>"""
+    """PostProcessing contains the configuration for post-processing."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -3589,7 +4116,7 @@ Global___PostProcessing: _TypeAlias = PostProcessing  # noqa: Y015
 
 @_typing.final
 class PostProcessors(_message.Message):
-    """<p>PostProcessors contains configurations for post-processors.</p>"""
+    """PostProcessors contains configurations for post-processors."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -3625,7 +4152,7 @@ Global___PostProcessors: _TypeAlias = PostProcessors  # noqa: Y015
 
 @_typing.final
 class SymSpell(_message.Message):
-    """<p>SymSpell contains configuration for the SymSpell spelling correction.</p>"""
+    """SymSpell contains configuration for the SymSpell spelling correction."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -3657,7 +4184,7 @@ Global___SymSpell: _TypeAlias = SymSpell  # noqa: Y015
 
 @_typing.final
 class S2tNormalization(_message.Message):
-    """<p>S2tNormalization contains configuration for the speech-to-text normalization.</p>"""
+    """S2tNormalization contains configuration for the speech-to-text normalization."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -3685,7 +4212,7 @@ Global___S2tNormalization: _TypeAlias = S2tNormalization  # noqa: Y015
 
 @_typing.final
 class S2tLlmPostProcessing(_message.Message):
-    """<p>S2tLlmPostProcessing contains configuration for the speech-to-text postprocessing with LLM.</p>"""
+    """S2tLlmPostProcessing contains configuration for the speech-to-text postprocessing with LLM."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -3818,7 +4345,7 @@ Global___S2tLlmPostProcessing: _TypeAlias = S2tLlmPostProcessing  # noqa: Y015
 
 @_typing.final
 class S2tLlmPostProcessingTranslationOptions(_message.Message):
-    """<p>Configuration of the options to translation task in LLM post-processing.</p>"""
+    """Configuration of the options to translation task in LLM post-processing."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -3859,7 +4386,7 @@ Global___S2tLlmPostProcessingTranslationOptions: _TypeAlias = S2tLlmPostProcessi
 
 @_typing.final
 class S2tLlmPostProcessingInverseNormalizationOptions(_message.Message):
-    """<p>Configuration of the options to inverse-normalization task in LLM post-processing.</p>"""
+    """Configuration of the options to inverse-normalization task in LLM post-processing."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -3944,7 +4471,7 @@ Global___S2tLlmPostProcessingInverseNormalizationOptions: _TypeAlias = S2tLlmPos
 
 @_typing.final
 class S2tLlmPostProcessingNormalizationOptions(_message.Message):
-    """<p>Configuration of the options to normalization task in LLM post-processing.</p>"""
+    """Configuration of the options to normalization task in LLM post-processing."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -4029,7 +4556,7 @@ Global___S2tLlmPostProcessingNormalizationOptions: _TypeAlias = S2tLlmPostProces
 
 @_typing.final
 class S2tLlmPostProcessingSummarizationOptions(_message.Message):
-    """<p>Configuration of the options to summarization task in LLM post-processing.</p>"""
+    """Configuration of the options to summarization task in LLM post-processing."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -4078,10 +4605,7 @@ Global___S2tLlmPostProcessingSummarizationOptions: _TypeAlias = S2tLlmPostProces
 
 @_typing.final
 class S2tLlmPostProcessingSubTaskOptions(_message.Message):
-    """<p>Common configuration for an individual LLM post-processing sub-task (e.g. email, phone number,
-    date and time, credit card number, social security number, time zone).
-    Used by both normalization and inverse-normalization tasks.</p>
-    """
+    """Common configuration for an individual LLM post-processing sub-task (e.g. email, phone number, date and time, credit card number, social security number, time zone). Used by both normalization and inverse-normalization tasks."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -4116,7 +4640,7 @@ Global___S2tLlmPostProcessingSubTaskOptions: _TypeAlias = S2tLlmPostProcessingSu
 
 @_typing.final
 class Logging(_message.Message):
-    """<p>Logging contains configuration for logging.</p>"""
+    """Logging contains configuration for logging."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -4146,7 +4670,7 @@ class ListS2tLanguageModelsRequest(_message.Message):
     GET LIST OF AVAILABLE LANGUAGE MODELS //
     /////////////////////////////////////////
 
-    <p>ListS2tLanguageModelsRequest is used to request a list of available language models for specified pipelines.</p>
+    ListS2tLanguageModelsRequest is used to request a list of available language models for specified pipelines.
     """
 
     DESCRIPTOR: _descriptor.Descriptor
@@ -4173,7 +4697,7 @@ Global___ListS2tLanguageModelsRequest: _TypeAlias = ListS2tLanguageModelsRequest
 
 @_typing.final
 class LanguageModelPipelineId(_message.Message):
-    """<p>LanguageModelPipelineId contains information about a pipeline and its available language models.</p>"""
+    """LanguageModelPipelineId contains information about a pipeline and its available language models."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -4201,7 +4725,7 @@ Global___LanguageModelPipelineId: _TypeAlias = LanguageModelPipelineId  # noqa: 
 
 @_typing.final
 class ListS2tLanguageModelsResponse(_message.Message):
-    """<p>ListS2tLanguageModelsResponse is used to return the available language models for specified pipelines.</p>"""
+    """ListS2tLanguageModelsResponse is used to return the available language models for specified pipelines."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -4233,7 +4757,7 @@ class CreateUserLanguageModelRequest(_message.Message):
     CUSTOM LANGUAGE MODEL FEATURES  //
     ///////////////////////////////////
 
-    <p>CreateUserLanguageModelRequest is used to request the creation of a new user-specific language model.</p>
+    CreateUserLanguageModelRequest is used to request the creation of a new user-specific language model.
     """
 
     DESCRIPTOR: _descriptor.Descriptor
@@ -4256,7 +4780,7 @@ Global___CreateUserLanguageModelRequest: _TypeAlias = CreateUserLanguageModelReq
 
 @_typing.final
 class DeleteUserLanguageModelRequest(_message.Message):
-    """<p>DeleteUserLanguageModelRequest is used to request the deletion of a user-specific language model.</p>"""
+    """DeleteUserLanguageModelRequest is used to request the deletion of a user-specific language model."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -4278,7 +4802,7 @@ Global___DeleteUserLanguageModelRequest: _TypeAlias = DeleteUserLanguageModelReq
 
 @_typing.final
 class AddDataToUserLanguageModelRequest(_message.Message):
-    """<p>AddDataToUserLanguageModelRequest is used to request the addition of data to a user-specific language model.</p>"""
+    """AddDataToUserLanguageModelRequest is used to request the addition of data to a user-specific language model."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -4306,7 +4830,7 @@ Global___AddDataToUserLanguageModelRequest: _TypeAlias = AddDataToUserLanguageMo
 
 @_typing.final
 class TrainUserLanguageModelRequest(_message.Message):
-    """<p>TrainUserLanguageModelRequest is used to request the training of a user-specific language model.</p>"""
+    """TrainUserLanguageModelRequest is used to request the training of a user-specific language model."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -4336,8 +4860,9 @@ class ListS2tNormalizationPipelinesRequest(_message.Message):
     LIST OF S2T NORMALIZATION PIPELINES //
     //////////////////////
 
-    <p>The request message for <code>ListS2tNormalizationPipelines</code>.</p>
-    <p>Filter pipelines by attributes in request.</p>
+    The request message for <code>ListS2tNormalizationPipelines</code>.
+
+    Filter pipelines by attributes in request.
     """
 
     DESCRIPTOR: _descriptor.Descriptor
@@ -4360,7 +4885,7 @@ Global___ListS2tNormalizationPipelinesRequest: _TypeAlias = ListS2tNormalization
 
 @_typing.final
 class ListS2tNormalizationPipelinesResponse(_message.Message):
-    """<p>The response message for <code>ListS2tNormalizationPipelines</code>.</p>"""
+    """The response message for <code>ListS2tNormalizationPipelines</code>."""
 
     DESCRIPTOR: _descriptor.Descriptor
 
